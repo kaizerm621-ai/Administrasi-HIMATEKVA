@@ -55,6 +55,17 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+
+        if ($user && $user->status === 'nonaktif') {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda berstatus nonaktif. Silakan hubungi Sekretaris Umum atau Admin untuk mengaktifkan kembali akun Anda.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

@@ -66,4 +66,36 @@ class User extends Authenticatable
     {
         return $this->hasMany(AuditLog::class);
     }
+
+    /**
+     * Get the user's assignment for the given or currently active period.
+     */
+    public function activeAssignment(?Period $period = null): ?Assignment
+    {
+        $activePeriod = $period ?? Period::where('status', 'aktif')->first();
+
+        if (! $activePeriod) {
+            return null;
+        }
+
+        return $this->assignments()
+            ->with('unit')
+            ->where('period_id', $activePeriod->id)
+            ->first();
+    }
+
+    /**
+     * Determine whether the user is an active Admin or Sekretaris Umum.
+     */
+    public function isActiveAdmin(?Period $period = null): bool
+    {
+        if ($this->status !== 'aktif') {
+            return false;
+        }
+
+        $assignment = $this->activeAssignment($period);
+
+        return $assignment !== null
+            && ($assignment->admin || $assignment->peran === 'sekretaris_umum');
+    }
 }
