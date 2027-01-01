@@ -101,6 +101,20 @@ class DatabaseSeeder extends Seeder
                 'peran' => 'bidang',
                 'admin' => false,
             ],
+            [
+                'name' => 'Sekretaris Panitia',
+                'email' => 'panitia@himatekva.org',
+                'unit_id' => $bidangPsdm->id,
+                'peran' => 'sekretaris_panitia',
+                'admin' => false,
+            ],
+            [
+                'name' => 'Bendahara HIMATEKVA',
+                'email' => 'bendahara@himatekva.org',
+                'unit_id' => $pengurusInti->id,
+                'peran' => 'bendahara',
+                'admin' => false,
+            ],
         ];
 
         foreach ($accounts as $account) {

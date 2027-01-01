@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'report.access' => \App\Http\Middleware\EnsureReportAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

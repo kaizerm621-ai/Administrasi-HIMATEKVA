@@ -1,9 +1,14 @@
 <?php
 
+use App\Http\Controllers\ArchiveController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IncomingLetterController;
+use App\Http\Controllers\LetterController;
+use App\Http\Controllers\LetterRequestController;
+use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\ProfileController;
-use App\Models\Category;
-use App\Models\NumberSequence;
-use App\Models\Period;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\TemplateController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -18,53 +23,60 @@ Route::get('/', function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', function () {
-        $activePeriod = Period::where('status', 'aktif')->first();
-        $targetYear = $activePeriod?->mulai?->year ?? now()->year;
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-        $sequences = NumberSequence::where('tahun', $targetYear)
-            ->get()
-            ->keyBy('kode_jenis');
+    Route::get('/persuratan', [LetterController::class, 'index'])->name('persuratan.index');
+    Route::post('/persuratan/permintaan', [LetterRequestController::class, 'store'])->name('persuratan.requests.store');
+    Route::post('/persuratan/letters/{letter}/unggah-final', [LetterController::class, 'uploadFinal'])
+        ->name('persuratan.letters.upload-final');
 
-        $letterSequences = Category::orderBy('kode')
-            ->get()
-            ->map(function (Category $category) use ($sequences, $targetYear) {
-                $seq = $sequences->get($category->kode);
+    Route::get('/persuratan/letters/{letter}/unduh-pdf-bernomor', [LetterController::class, 'downloadNumbered'])
+        ->name('persuratan.letters.download-numbered');
+    Route::get('/persuratan/letters/{letter}/files/{file}/unduh', [LetterController::class, 'downloadFile'])
+        ->name('persuratan.letters.files.download');
+    Route::get('/persuratan/letters/{letter}/files/{file}/pratinjau', [LetterController::class, 'previewFile'])
+        ->name('persuratan.letters.files.preview');
+    Route::get('/persuratan/templat/{template}/unduh', [LetterController::class, 'downloadTemplate'])
+        ->name('persuratan.templates.download');
 
-                return [
-                    'kode' => $category->kode,
-                    'nama' => $category->nama,
-                    'tahun' => $seq?->tahun ?? $targetYear,
-                    'urutan_terakhir' => $seq?->urutan_terakhir ?? 0,
-                    'format' => $seq?->format ?? '{urutan}/{kode_jenis}/HIMATEKVA/{bulan}/{tahun}',
-                ];
-            });
-
-        return Inertia::render('Dashboard', [
-            'letterSequences' => $letterSequences,
-        ]);
-    })->name('dashboard');
-
-    Route::get('/persuratan', fn () => Inertia::render('ModulePlaceholder', [
-        'title' => 'Persuratan',
-        'description' => 'Pengajuan surat, penyusunan draf, penomoran otomatis, dan riwayat status surat keluar.',
-    ]))->name('persuratan.index');
-
-    Route::get('/arsip-digital', fn () => Inertia::render('ModulePlaceholder', [
-        'title' => 'Arsip Digital',
-        'description' => 'Repositori dokumen LPJ, Proposal, Notulensi, dan pencatatan surat masuk HIMATEKVA.',
-    ]))->name('arsip.index');
-
-    Route::get('/laporan-agenda', fn () => Inertia::render('ModulePlaceholder', [
-        'title' => 'Laporan Agenda',
-        'description' => 'Rekapitulasi agenda surat masuk, surat keluar, dan statistik administrasi per periode.',
-    ]))->name('laporan.index');
+    Route::get('/arsip-digital', [ArchiveController::class, 'index'])->name('arsip.index');
+    Route::post('/arsip-digital', [ArchiveController::class, 'store'])->middleware('admin')->name('arsip.store');
+    Route::get('/arsip-digital/{source}/{id}/pratinjau', [ArchiveController::class, 'preview'])
+        ->whereIn('source', ['letter', 'incoming-letter', 'document'])
+        ->name('arsip.preview');
+    Route::get('/arsip-digital/{source}/{id}/unduh', [ArchiveController::class, 'download'])
+        ->whereIn('source', ['letter', 'incoming-letter', 'document'])
+        ->name('arsip.download');
 
     Route::middleware('admin')->group(function () {
-        Route::get('/organisasi-pengaturan', fn () => Inertia::render('ModulePlaceholder', [
-            'title' => 'Organisasi & Pengaturan',
-            'description' => 'Pengelolaan periode kepengurusan, unit/bidang, penugasan peran, template surat, dan log audit.',
-        ]))->name('organisasi.index');
+        Route::post('/persuratan/surat-masuk', [IncomingLetterController::class, 'store'])->name('persuratan.incoming.store');
+        Route::patch('/persuratan/permintaan/{letterRequest}/status', [LetterRequestController::class, 'updateStatus'])
+            ->name('persuratan.requests.update-status');
+        Route::post('/persuratan/permintaan/{letterRequest}/jadikan-draf', [LetterRequestController::class, 'toLetter'])
+            ->name('persuratan.requests.to-letter');
+        Route::post('/persuratan/letters/{letter}/terbitkan-nomor', [LetterController::class, 'issueNumber'])
+            ->name('persuratan.letters.issue-number');
+        Route::post('/persuratan/letters/{letter}/minta-revisi', [LetterController::class, 'requestRevision'])
+            ->name('persuratan.letters.request-revision');
+        Route::post('/persuratan/letters/{letter}/batalkan', [LetterController::class, 'cancel'])
+            ->name('persuratan.letters.cancel');
+        Route::post('/persuratan/templat', [TemplateController::class, 'store'])
+            ->name('persuratan.templates.store');
+    });
+
+    Route::middleware('report.access')->group(function () {
+        Route::get('/laporan-agenda', [ReportController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan-agenda/export/csv', [ReportController::class, 'exportCsv'])->name('laporan.export.csv');
+        Route::get('/laporan-agenda/export/xlsx', [ReportController::class, 'exportXlsx'])->name('laporan.export.xlsx');
+    });
+
+    Route::middleware('admin')->group(function () {
+        Route::redirect('/organisasi', '/organisasi-pengaturan');
+        Route::get('/organisasi-pengaturan', [OrganizationController::class, 'index'])->name('organisasi.index');
+        Route::post('/organisasi-pengaturan/members', [OrganizationController::class, 'storeMember'])->name('organisasi.members.store');
+        Route::patch('/organisasi-pengaturan/members/{assignment}', [OrganizationController::class, 'updateMember'])->name('organisasi.members.update');
+        Route::patch('/organisasi-pengaturan/number-format', [OrganizationController::class, 'updateNumberFormat'])->name('organisasi.format.update');
+        Route::post('/organisasi-pengaturan/close-period', [OrganizationController::class, 'closePeriod'])->name('organisasi.period.close');
     });
 });
 

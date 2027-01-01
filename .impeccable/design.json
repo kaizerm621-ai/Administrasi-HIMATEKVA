@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-02T01:25:00Z",
+  "title": "Design System: Sistem Informasi Administrasi HIMATEKVA",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Action Blue",
+        "canonical": "#2563EB",
+        "tonalRamp": [
+          "#0F2357",
+          "#17367C",
+          "#1D4ED8",
+          "#2563EB",
+          "#3B82F6",
+          "#60A5FA",
+          "#BFDBFE",
+          "#EFF6FF"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary-hover",
+        "displayName": "Action Blue Hover",
+        "canonical": "#1D4ED8",
+        "tonalRamp": [
+          "#0B1C47",
+          "#122D6B",
+          "#1D4ED8",
+          "#2563EB",
+          "#3B82F6",
+          "#93C5FD",
+          "#DBEAFE",
+          "#F5F8FF"
+        ]
+      },
+      "navy": {
+        "role": "identity",
+        "displayName": "Identity Navy",
+        "canonical": "#0F2357",
+        "tonalRamp": [
+          "#09173D",
+          "#0F2357",
+          "#17336F",
+          "#254791",
+          "#3A5CB0",
+          "#6B89CE",
+          "#B4C4E6",
+          "#EEF2FA"
+        ]
+      },
+      "navy-deep": {
+        "role": "field",
+        "displayName": "Deep Field",
+        "canonical": "#09173D",
+        "tonalRamp": [
+          "#050D26",
+          "#09173D",
+          "#0F2357",
+          "#1A356E",
+          "#2B4D94",
+          "#5F7DC2",
+          "#A8BCE1",
+          "#E9EFF9"
+        ]
+      },
+      "neutral-bg": {
+        "role": "neutral-bg",
+        "displayName": "App Ground",
+        "canonical": "#F5F7FA",
+        "tonalRamp": [
+          "#0F172A",
+          "#334155",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#E2E8F0",
+          "#F1F5F9",
+          "#F5F7FA"
+        ]
+      },
+      "surface": {
+        "role": "surface",
+        "displayName": "Surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0F172A",
+          "#475569",
+          "#94A3B8",
+          "#CBD5E1",
+          "#E2E8F0",
+          "#F1F5F9",
+          "#F8FAFC",
+          "#FFFFFF"
+        ]
+      },
+      "ink": {
+        "role": "ink",
+        "displayName": "Ink",
+        "canonical": "#0F172A",
+        "tonalRamp": [
+          "#020617",
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1"
+        ]
+      },
+      "success": {
+        "role": "semantic-success",
+        "displayName": "Success",
+        "canonical": "#157A5A",
+        "tonalRamp": [
+          "#0A3D2D",
+          "#0E5842",
+          "#157A5A",
+          "#1D9B74",
+          "#34B88E",
+          "#6FD1B2",
+          "#BFEBDC",
+          "#ECFDF5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Page Title",
+        "purpose": "Judul halaman dan judul utama."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Paragraf penjelas dan isi formulir."
+      },
+      "label": {
+        "displayName": "Label & Column",
+        "purpose": "Kepala kolom tabel, label ledger, grup navigasi."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 12px 28px -18px rgba(15,35,87,0.28)",
+        "purpose": "Kartu, ledger, dan panel standar."
+      },
+      {
+        "name": "primary-button",
+        "value": "0 10px 22px -10px rgba(37,99,235,0.6)",
+        "purpose": "Tombol utama dan item navigasi aktif."
+      },
+      {
+        "name": "secondary-button",
+        "value": "0 8px 18px -14px rgba(15,35,87,0.4)",
+        "purpose": "Tombol sekunder."
+      },
+      {
+        "name": "tab-active",
+        "value": "0 4px 12px -6px rgba(15,35,87,0.35)",
+        "purpose": "Tab aktif."
+      },
+      {
+        "name": "modal",
+        "value": "0 24px 60px -24px rgba(15,35,87,0.45)",
+        "purpose": "Modal dan dialog."
+      }
+    ],
+    "motion": [
+      {
+        "name": "login-rise",
+        "value": "420ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Satu animasi masuk pada panel autentikasi; dimatikan pada prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Aksi utama satu per layar; biru dengan bayangan offset lembut.",
+      "html": "<button class=\"ds-btn-primary\">Simpan Perubahan</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #2563EB; color: #FFFFFF; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; box-shadow: 0 10px 22px -10px rgba(37,99,235,0.6); cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: #1D4ED8; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #BFDBFE; } .ds-btn-primary:disabled { opacity: .6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Aksi pendamping berborder 1px dengan permukaan putih.",
+      "html": "<button class=\"ds-btn-secondary\">Batal</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; color: #0F172A; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; box-shadow: 0 8px 18px -14px rgba(15,35,87,0.4); cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-btn-secondary:hover { background: #F8FAFC; border-color: #CBD5E1; } .ds-btn-secondary:focus-visible { outline: none; box-shadow: 0 0 0 2px #BFDBFE; }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Input teks standar pada permukaan terang.",
+      "html": "<label class=\"ds-label\" for=\"q\">Cari surat</label><input id=\"q\" class=\"ds-input\" type=\"text\" placeholder=\"Cari perihal, nomor surat...\" />",
+      "css": ".ds-label { display: block; color: #334155; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 600; } .ds-input { display: block; margin-top: 6px; height: 40px; width: 100%; padding: 0 14px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; color: #0F172A; caret-color: #2563EB; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; } .ds-input::placeholder { color: #94A3B8; } .ds-input:focus { outline: none; border-color: #3B82F6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }"
+    },
+    {
+      "name": "Dark Input",
+      "kind": "input",
+      "refersTo": "input-dark",
+      "description": "Input pada panel autentikasi navy.",
+      "html": "<input class=\"ds-input-dark\" type=\"password\" placeholder=\"Kata sandi\" />",
+      "css": ".ds-input-dark { display: block; height: 48px; width: 100%; padding: 0 16px; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; background: #09173D; color: #FFFFFF; caret-color: #93C5FD; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; } .ds-input-dark::placeholder { color: #94A3B8; } .ds-input-dark:focus { outline: none; border-color: #60A5FA; box-shadow: 0 0 0 2px rgba(59,130,246,0.35); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Permukaan operasi dasar dengan border 1px dan bayangan lembut.",
+      "html": "<div class=\"ds-card\"><h2 class=\"ds-section-title\">Antrean Surat</h2></div>",
+      "css": ".ds-card { border: 1px solid rgba(226,232,240,0.9); border-radius: 12px; background: #FFFFFF; padding: 16px; box-shadow: 0 12px 28px -18px rgba(15,35,87,0.28); } .ds-section-title { margin: 0; color: #0F172A; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: -0.015em; }"
+    },
+    {
+      "name": "Metric Ledger",
+      "kind": "card",
+      "description": "Satu baris ringkasan angka bersambung, tanpa ikon hiasan.",
+      "html": "<div class=\"ds-ledger\"><div class=\"ds-ledger-cell\"><div class=\"ds-ledger-label\">Surat Diajukan</div><div class=\"ds-ledger-value\">12</div><div class=\"ds-ledger-note\">Antrean Sekretaris Umum</div></div></div>",
+      "css": ".ds-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid rgba(226,232,240,0.9); border-radius: 12px; background: rgba(226,232,240,0.9); box-shadow: 0 12px 28px -18px rgba(15,35,87,0.28); } .ds-ledger-cell { display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; padding: 16px 20px; } .ds-ledger-label { color: #64748B; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; } .ds-ledger-value { margin-top: 8px; color: #0F172A; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; } .ds-ledger-note { margin-top: 4px; color: #94A3B8; font-size: 12px; font-weight: 500; } @media (min-width: 1280px) { .ds-ledger { grid-template-columns: repeat(4, minmax(0, 1fr)); } }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "description": "Kontrol pilihan grup/tampilan di seluruh menu.",
+      "html": "<div class=\"ds-tab-bar\"><button class=\"ds-tab ds-tab-active\" type=\"button\">Semua</button><button class=\"ds-tab\" type=\"button\">Arsip</button></div>",
+      "css": ".ds-tab-bar { display: flex; gap: 4px; overflow-x: auto; padding: 4px; border: 1px solid rgba(226,232,240,0.9); border-radius: 12px; background: rgba(241,245,249,0.8); } .ds-tab { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 8px; background: transparent; color: #475569; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; } .ds-tab:hover { color: #0F172A; } .ds-tab-active { background: #FFFFFF; color: #0F2357; box-shadow: 0 4px 12px -6px rgba(15,35,87,0.35), inset 0 0 0 1px rgba(226,232,240,0.8); } .ds-tab:focus-visible { outline: none; box-shadow: 0 0 0 2px #BFDBFE; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "description": "Navigasi identitas navy dengan logo, chip periode, dan item aktif biru.",
+      "html": "<aside class=\"ds-sidebar\"><div class=\"ds-brand\">HIMATEKVA</div><nav><a class=\"ds-nav-active\" href=\"#\">Dashboard</a><a class=\"ds-nav-item\" href=\"#\">Persuratan</a></nav></aside>",
+      "css": ".ds-sidebar { display: flex; flex-direction: column; width: 256px; min-height: 100vh; background: #0F2357; color: #FFFFFF; font-family: 'Plus Jakarta Sans', sans-serif; } .ds-brand { padding: 24px 20px 20px; font-size: 15px; font-weight: 800; letter-spacing: -0.025em; } .ds-nav-item, .ds-nav-active { display: flex; align-items: center; gap: 12px; margin: 0 14px 4px; padding: 10px 14px; border-radius: 10px; text-decoration: none; font-size: 14px; font-weight: 500; } .ds-nav-item { color: #CBD5E1; } .ds-nav-item:hover { background: rgba(255,255,255,0.1); color: #FFFFFF; } .ds-nav-active { background: #2563EB; color: #FFFFFF; font-weight: 700; box-shadow: 0 10px 22px -10px rgba(37,99,235,0.7); }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "description": "Badge status 11px berborder 1px dengan tint semantik.",
+      "html": "<span class=\"ds-badge ds-badge-warning\">Diajukan</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid #E2E8F0; border-radius: 6px; background: #FFFFFF; color: #334155; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; } .ds-badge-warning { border-color: rgba(253,230,138,0.8); background: #FFFBEB; color: #B45309; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Category Standard",
+    "overview": "Antarmuka mengikuti standar produk kerja profesional Linear, Vercel, dan Stripe: presisi tipografi, kontras tegas, hierarki yang langsung terbaca, serta kontrol formulir yang rapi tanpa dekorasi berlebih. Setiap permukaan mengutamakan data nyata sistem — periode aktif, kategori agenda `A–E`, antrean surat, dan jejak audit — bukan ilustrasi atau angka contoh.\n\nIdentitas organisasi dibawa oleh logo HIMATEKVA di atas panel navy gelap (`#0F2357`), sementara area kerja memakai ground sejuk `#F5F7FA` dengan kartu putih berborder 1px. Kontras antara identitas gelap dan ruang kerja terang memberi orientasi instan antara \"siapa kami\" dan \"apa yang sedang dikerjakan\".",
+    "keyCharacteristics": [
+      "Dua dunia yang disengaja: navy untuk identitas & autentikasi, ground terang untuk operasi harian.",
+      "Satu aksen biru `#2563EB` untuk aksi utama dan status aktif; status lain memakai tint semantik.",
+      "Ringkasan angka memakai satu ledger bersambung, bukan deretan kartu KPI berulang.",
+      "Tab memakai segmented control konsisten di seluruh menu.",
+      "Angka memakai `tabular-nums`; seluruh teks memakai Plus Jakarta Sans."
+    ],
+    "rules": [
+      {
+        "name": "The Two-Domain Rule",
+        "body": "**The Two-Domain Rule.** Navy (`#0F2357`) dipakai hanya untuk identitas, navigasi, dan autentikasi; area konten operasional selalu terang (`#F5F7FA`) dengan permukaan putih. Jangan mencampur panel formulir gelap ke dalam halaman kerja.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Accent Rule",
+        "body": "**The Single Accent Rule.** Satu aksen `#2563EB` menandai aksi utama dan pilihan aktif. Warna status (emerald, amber, rose, sky) hanya tampil pada badge, catatan metrik, dan indikator keadaan — bukan sebagai warna tombol utama.",
+        "section": "colors"
+      },
+      {
+        "name": "The Soft Offset Rule",
+        "body": "**The Soft Offset Rule.** Bayangan hanya menopang batas kartu, tombol, tab aktif, dan modal; konten tidak dilapisi bayangan tambahan atau gradient dekoratif.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** pakai logo dan identitas HIMATEKVA pada permukaan autentikasi dan navigasi.",
+      "**Do** tampilkan hanya data nyata dari database (periode aktif, kategori `A–E`, antrean, audit); semua angka memakai `tabular-nums`.",
+      "**Do** satukan metrik ringkas dalam `.app-ledger` dan daftar dalam satu panel bersambung.",
+      "**Do** pakai `.app-page-header`, `.app-tab-bar`, `.app-btn-primary`, dan `.app-btn-secondary` agar konsisten antar menu.",
+      "**Do** beri fokus terlihat (`focus-visible:ring-2`) dan state hover/disabled/empty yang jelas."
+    ],
+    "donts": [
+      "**Don't** pakai grid kartu KPI identik, ikon hiasan pada metrik, atau ilustrasi dekoratif dan demo quick-fill di login.",
+      "**Don't** tambah kicker/eyebrow di atas judul, section number, gradient teks, atau bayangan keras zero-offset.",
+      "**Don't** memakai aksen kedua untuk tombol utama atau mengganti Plus Jakarta Sans dengan font sistem sebagai display voice.",
+      "**Don't** menaruh bar aksen satu sisi pada kartu atau menyisipkan data contoh/hardcoded."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "a0dd277f6c4b08fa3ba55a607b738357da02b932ebb481c733fafe91729091d8"
+  }
+}

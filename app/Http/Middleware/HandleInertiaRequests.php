@@ -54,6 +54,8 @@ class HandleInertiaRequests extends Middleware
                         'jenis' => $assignment->unit->jenis,
                     ] : null,
                 ] : null,
+                'role' => $assignment?->peran,
+                'is_admin' => $user ? $user->isActiveAdmin($activePeriod) : false,
             ],
             'activePeriod' => $activePeriod ? [
                 'id' => $activePeriod->id,
@@ -62,6 +64,49 @@ class HandleInertiaRequests extends Middleware
                 'selesai' => $activePeriod->selesai?->toDateString(),
                 'status' => $activePeriod->status,
             ] : null,
+            'flash' => [
+                'success' => $this->normalizeFlash($request->session()->get('success'), 'success'),
+                'error' => $this->normalizeFlash($request->session()->get('error'), 'error'),
+            ],
         ];
+    }
+
+    /**
+     * Normalisasi pesan flash agar frontend selalu menerima bentuk
+     * { type, variant, title, message } atau null.
+     *
+     * Flash lama berupa string tetap didukung.
+     *
+     * @return array{type: string, variant: string, title: string|null, message: string|null}|null
+     */
+    private function normalizeFlash(mixed $flash, string $type): ?array
+    {
+        if ($flash === null || $flash === '') {
+            return null;
+        }
+
+        if (is_string($flash)) {
+            return [
+                'type' => $type,
+                'variant' => $type === 'error' ? 'error' : 'success',
+                'title' => null,
+                'message' => $flash,
+            ];
+        }
+
+        if (is_array($flash)) {
+            $variant = is_string($flash['variant'] ?? null)
+                ? $flash['variant']
+                : ($type === 'error' ? 'error' : 'success');
+
+            return [
+                'type' => $type,
+                'variant' => $variant,
+                'title' => isset($flash['title']) && is_string($flash['title']) ? $flash['title'] : null,
+                'message' => isset($flash['message']) && is_string($flash['message']) ? $flash['message'] : null,
+            ];
+        }
+
+        return null;
     }
 }

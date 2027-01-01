@@ -69,18 +69,22 @@ class User extends Authenticatable
 
     /**
      * Get the user's assignment for the given or currently active period.
+     * Falls back to the user's latest assignment if no period is currently active.
      */
     public function activeAssignment(?Period $period = null): ?Assignment
     {
         $activePeriod = $period ?? Period::where('status', 'aktif')->first();
 
-        if (! $activePeriod) {
-            return null;
+        if ($activePeriod) {
+            return $this->assignments()
+                ->with('unit')
+                ->where('period_id', $activePeriod->id)
+                ->first();
         }
 
         return $this->assignments()
             ->with('unit')
-            ->where('period_id', $activePeriod->id)
+            ->latest('id')
             ->first();
     }
 
@@ -97,5 +101,73 @@ class User extends Authenticatable
 
         return $assignment !== null
             && ($assignment->admin || $assignment->peran === 'sekretaris_umum');
+    }
+
+    public function activeRole(?Period $period = null): ?string
+    {
+        if ($this->status !== 'aktif') {
+            return null;
+        }
+
+        return $this->activeAssignment($period)?->peran;
+    }
+
+    public function canViewReports(?Period $period = null): bool
+    {
+        return $this->isActiveAdmin($period) || $this->activeRole($period) === 'ketua';
+    }
+
+    public function canViewIncomingLetters(?Period $period = null): bool
+    {
+        return $this->isActiveAdmin($period) || $this->activeRole($period) === 'ketua';
+    }
+
+    public function canViewLetter(Letter $letter, ?Period $period = null): bool
+    {
+        if ($this->status !== 'aktif') {
+            return false;
+        }
+
+        if ($this->isActiveAdmin($period) || $this->activeRole($period) === 'ketua') {
+            return true;
+        }
+
+        $assignment = $this->activeAssignment($period);
+        $peran = $assignment?->peran;
+
+        if ($peran === 'sekretaris_panitia') {
+            return $letter->lingkup === 'kepanitiaan'
+                && ($letter->creator_id === $this->id
+                    || ($assignment->unit_id !== null && $letter->request?->unit_id === $assignment->unit_id));
+        }
+
+        if ($peran === 'bidang') {
+            return $letter->creator_id === $this->id
+                || ($assignment->unit_id !== null && $letter->request?->unit_id === $assignment->unit_id);
+        }
+
+        if ($peran === 'bendahara') {
+            return $letter->creator_id === $this->id
+                || $letter->klasifikasi === 'keuangan'
+                || ($assignment->unit_id !== null && $letter->request?->unit_id === $assignment->unit_id);
+        }
+
+        return $letter->creator_id === $this->id;
+    }
+
+    public function canUploadFinalLetter(Letter $letter, ?Period $period = null): bool
+    {
+        if ($this->isActiveAdmin($period)) {
+            return true;
+        }
+
+        $assignment = $this->activeAssignment($period);
+
+        return $this->status === 'aktif'
+            && $assignment?->peran === 'sekretaris_panitia'
+            && $letter->lingkup === 'kepanitiaan'
+            && $letter->status === 'Bernomor'
+            && ($letter->creator_id === $this->id
+                || ($assignment->unit_id !== null && $letter->request?->unit_id === $assignment->unit_id));
     }
 }

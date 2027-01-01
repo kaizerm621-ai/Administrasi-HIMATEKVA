@@ -1,0 +1,57 @@
+import { useEffect } from 'react';
+
+export default function ModalShell({
+    open,
+    onClose,
+    title,
+    subtitle,
+    children,
+    maxWidth = 'max-w-lg',
+}) {
+    useEffect(() => {
+        if (!open) return undefined;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') onClose?.();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [open, onClose]);
+
+    if (!open) return null;
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div
+                className="fixed inset-0 bg-[#0F2357]/45 backdrop-blur-[2px]"
+                onClick={onClose}
+            />
+            <div
+                className={`relative w-full ${maxWidth} app-card p-6 shadow-[0_24px_60px_-24px_rgba(15,35,87,0.45)]`}
+            >
+                <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                        <h3 className="text-base font-bold tracking-tight text-slate-900">
+                            {title}
+                        </h3>
+                        {subtitle && (
+                            <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-semibold text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                        aria-label="Tutup modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div className="mt-4">{children}</div>
+            </div>
+        </div>
+    );
+}

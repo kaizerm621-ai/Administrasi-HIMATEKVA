@@ -9,7 +9,7 @@ export default function ModulePlaceholder({ title, description }) {
                     <h1 className="text-xl font-bold tracking-tight text-slate-900">
                         {title}
                     </h1>
-                    <p className="mt-0.5 text-sm text-slate-500">
+                    <p className="app-page-subtitle">
                         Modul Sistem Informasi Administrasi HIMATEKVA
                     </p>
                 </div>
@@ -17,12 +17,12 @@ export default function ModulePlaceholder({ title, description }) {
         >
             <Head title={title} />
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm">
+            <div className="app-card p-8">
                 <div className="max-w-2xl">
-                    <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                    <span className="app-badge border-blue-200/80 bg-blue-50 px-2.5 py-0.5 text-blue-700">
                         Tahap Pengembangan Berikutnya
                     </span>
-                    <h2 className="mt-4 text-lg font-semibold text-slate-900">
+                    <h2 className="mt-4 app-section-title">
                         {title}
                     </h2>
                     <p className="mt-2 text-sm leading-relaxed text-slate-600">
