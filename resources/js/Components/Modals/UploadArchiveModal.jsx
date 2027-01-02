@@ -85,10 +85,23 @@ export default function UploadArchiveModal({
         });
     };
 
+    const isProcessing = form.processing;
+    const progressPct = Math.min(100, Math.max(0, Math.round(form.progress?.percentage ?? 0)));
+    const isSavingPhase = isProcessing && progressPct >= 100;
+    const statusLabel = isSavingPhase
+        ? 'Menyimpan ke Arsip Digital...'
+        : 'Mengunggah dokumen...';
+
+    const handleSafeClose = () => {
+        if (!isProcessing) {
+            onClose?.();
+        }
+    };
+
     return (
         <ModalShell
             open={open}
-            onClose={onClose}
+            onClose={handleSafeClose}
             title="Unggah Dokumen ke Arsip Digital"
             maxWidth="max-w-xl"
         >
@@ -245,19 +258,22 @@ export default function UploadArchiveModal({
                     <label
                         onDragOver={(e) => {
                             e.preventDefault();
-                            setIsDragging(true);
+                            if (!isProcessing) setIsDragging(true);
                         }}
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={(e) => {
                             e.preventDefault();
                             setIsDragging(false);
+                            if (isProcessing) return;
                             const dropped = e.dataTransfer.files?.[0];
                             if (dropped) form.setData('berkas', dropped);
                         }}
-                        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-all duration-150 ${
-                            isDragging
-                                ? 'border-[#3B82F6] bg-blue-50/70 ring-4 ring-blue-500/10'
-                                : 'border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-slate-50'
+                        className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-all duration-150 ${
+                            isProcessing
+                                ? 'cursor-not-allowed border-slate-200 bg-slate-100/80 opacity-65'
+                                : isDragging
+                                    ? 'cursor-pointer border-[#3B82F6] bg-blue-50/70 ring-4 ring-blue-500/10'
+                                    : 'cursor-pointer border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-slate-50'
                         }`}
                     >
                         <div
@@ -281,8 +297,9 @@ export default function UploadArchiveModal({
                         </span>
                         <input
                             type="file"
-                            accept=".pdf,.doc,.docx"
+                            accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip,.rar,.txt"
                             required={!form.data.berkas}
+                            disabled={isProcessing}
                             className="hidden"
                             onChange={(e) =>
                                 form.setData(
@@ -314,8 +331,9 @@ export default function UploadArchiveModal({
                             </div>
                             <button
                                 type="button"
+                                disabled={isProcessing}
                                 onClick={() => form.setData('berkas', null)}
-                                className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+                                className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 Hapus
                             </button>
@@ -329,20 +347,74 @@ export default function UploadArchiveModal({
                     )}
                 </div>
 
+                {/* Real-Time Upload Progress */}
+                {isProcessing && (
+                    <div
+                        className="rounded-xl border border-blue-100 bg-blue-50/50 px-3.5 py-3 transition-opacity duration-150"
+                        aria-live="polite"
+                    >
+                        <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-slate-700">
+                                {statusLabel}
+                            </span>
+                            <span className="font-semibold tabular-nums text-[#2563EB]">
+                                {progressPct}%
+                            </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                            <div
+                                className={`h-full rounded-full bg-[#3B82F6] transition-all duration-150 ease-out ${
+                                    isSavingPhase ? 'animate-pulse' : ''
+                                }`}
+                                style={{
+                                    width: `${isSavingPhase ? 100 : Math.max(progressPct, 6)}%`,
+                                }}
+                            />
+                        </div>
+                    </div>
+                )}
+
                 <div className="flex justify-end gap-2.5 pt-1">
                     <button
                         type="button"
-                        onClick={onClose}
-                        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        disabled={isProcessing}
+                        onClick={handleSafeClose}
+                        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition duration-150 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         Batal
                     </button>
                     <button
                         type="submit"
-                        disabled={form.processing}
-                        className="app-btn-primary"
+                        disabled={isProcessing}
+                        className="app-btn-primary inline-flex items-center justify-center gap-2 transition duration-150 disabled:cursor-not-allowed disabled:opacity-75"
                     >
-                        {form.processing ? 'Menyimpan...' : 'Simpan ke Arsip'}
+                        {isProcessing ? (
+                            <>
+                                <svg
+                                    className="h-3.5 w-3.5 animate-spin text-white"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                >
+                                    <circle
+                                        className="opacity-25"
+                                        cx="12"
+                                        cy="12"
+                                        r="10"
+                                        stroke="currentColor"
+                                        strokeWidth="3"
+                                    />
+                                    <path
+                                        className="opacity-90"
+                                        fill="currentColor"
+                                        d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"
+                                    />
+                                </svg>
+                                <span>{statusLabel}</span>
+                            </>
+                        ) : (
+                            <span>Simpan ke Arsip</span>
+                        )}
                     </button>
                 </div>
             </form>

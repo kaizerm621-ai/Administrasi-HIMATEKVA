@@ -107,9 +107,9 @@ class PrivateFileService
 
         abort_if(! $path || ! $disk->exists($path), 404, 'Berkas fisik tidak ditemukan pada penyimpanan privat.');
 
-        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION) ?: pathinfo($nama, PATHINFO_EXTENSION));
+        $ext = strtolower(pathinfo((string) $path, PATHINFO_EXTENSION) ?: pathinfo($nama, PATHINFO_EXTENSION));
         $mime = $this->mimeForExtension($ext) ?? ($disk->mimeType($path) ?: 'application/octet-stream');
-        $filename = $this->safeFilename($nama);
+        $filename = $this->ensureExtension($this->safeFilename($nama), $ext);
         $stream = $disk->readStream($path);
 
         abort_if(! is_resource($stream), 404, 'Berkas tidak dapat dibaca dari penyimpanan.');
@@ -170,7 +170,10 @@ class PrivateFileService
 
     public function displayName(?string $path, ?string $namaAsli = null): string
     {
-        return $namaAsli ?: basename($path ?? 'berkas');
+        $base = $namaAsli ?: basename($path ?? 'berkas');
+        $ext = strtolower(pathinfo((string) $path, PATHINFO_EXTENSION));
+
+        return $this->ensureExtension($base, $ext);
     }
 
     public function size(?string $path): ?int
@@ -223,6 +226,23 @@ class PrivateFileService
             'terbatas' => $peran === 'ketua',
             default => false,
         };
+    }
+
+    private function ensureExtension(string $filename, string $ext): string
+    {
+        $cleanExt = preg_replace('/[^a-z0-9]/', '', strtolower($ext));
+        if ($cleanExt === '') {
+            return $filename;
+        }
+
+        $currentExt = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if ($currentExt === $cleanExt) {
+            return $filename;
+        }
+
+        $trimmed = rtrim($filename, '. ');
+
+        return ($trimmed !== '' ? $trimmed : 'berkas').'.'.$cleanExt;
     }
 
     private function safeFilename(string $name): string
