@@ -75,6 +75,7 @@ export default function Dashboard({
     letterSequences = [],
     letterQueue = [],
     recentLogs = [],
+    upcomingEvents = [],
 }) {
     const { activePeriod, auth } = usePage().props;
     const authUser = auth?.user ?? null;
@@ -435,6 +436,73 @@ export default function Dashboard({
                         </Link>
                     ))}
                 </div>
+            </div>
+
+            {/* Agenda Terdekat (14 Hari ke Depan) */}
+            <div className="app-card p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 className="text-sm font-bold text-slate-900">
+                            Agenda Terdekat (14 Hari ke Depan)
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            Jadwal undangan &amp; agenda dari Surat Masuk periode aktif.
+                        </p>
+                    </div>
+                    <Link
+                        href={route('aktivitas.index')}
+                        className="shrink-0 text-xs font-semibold text-[#2563EB] transition-colors hover:text-[#1D4ED8]"
+                    >
+                        Buka Aktivitas &rarr;
+                    </Link>
+                </div>
+
+                {upcomingEvents.length === 0 ? (
+                    <p className="mt-3 rounded-xl border border-slate-200/70 bg-slate-50/60 px-4 py-3 text-xs text-slate-500">
+                        Belum ada agenda kegiatan terjadwal dalam 14 hari ke depan.
+                    </p>
+                ) : (
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {upcomingEvents.map((ev) => (
+                            <Link
+                                key={ev.id}
+                                href={route('aktivitas.index')}
+                                className="app-card-interactive flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 hover:border-blue-300 hover:bg-blue-50/30"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <span
+                                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                            ev.source === 'surat_masuk'
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : 'bg-blue-100 text-blue-700'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`h-1.5 w-1.5 rounded-full ${
+                                                ev.source === 'surat_masuk'
+                                                    ? 'bg-amber-500'
+                                                    : 'bg-[#3B82F6]'
+                                            }`}
+                                        />
+                                        {ev.source === 'surat_masuk' ? 'Surat Masuk' : 'Surat Keluar'}
+                                    </span>
+                                    <span className="font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
+                                        {ev.event_date}
+                                    </span>
+                                </div>
+                                <div className="mt-2.5">
+                                    <p className="line-clamp-2 text-xs font-bold text-slate-900">
+                                        {ev.perihal}
+                                    </p>
+                                    <p className="mt-1 truncate text-[11px] text-slate-500">
+                                        {ev.event_time ? `${ev.event_time} WITA` : 'Seharian'}
+                                        {ev.event_location ? ` · ${ev.event_location}` : ''}
+                                    </p>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Row 3: Antrean Surat (65%) & Aksi Cepat (35%) - FIXED: Aksi Cepat above queue on mobile via CSS order */}

@@ -25,6 +25,9 @@ class Letter extends Model
         'lampiran',
         'tembusan',
         'tanggal',
+        'event_date',
+        'event_time',
+        'event_location',
         'klasifikasi',
         'lingkup',
         'status',
@@ -35,6 +38,7 @@ class Letter extends Model
         return [
             'urutan' => 'integer',
             'tanggal' => 'date',
+            'event_date' => 'date:Y-m-d',
         ];
     }
 

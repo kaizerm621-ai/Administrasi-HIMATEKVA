@@ -15,6 +15,7 @@ use App\Models\StatusHistory;
 use App\Models\Template;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\CalendarIcsService;
 use App\Services\PrivateFileService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -125,6 +126,10 @@ class LetterController extends Controller
                     'pengirim' => $incoming->pengirim,
                     'perihal' => $incoming->perihal,
                     'tanggal_terima' => $incoming->tanggal_terima?->toDateString(),
+                    'event_date' => $incoming->event_date?->toDateString(),
+                    'event_time' => $incoming->event_time,
+                    'event_location' => $incoming->event_location,
+                    'calendar_ics_url' => $incoming->event_date ? route('persuratan.incoming.calendar', $incoming->id) : null,
                     'periode' => $incoming->period?->nama,
                     'pencatat' => $incoming->recorder?->name,
                     'berkas' => basename($incoming->path),
@@ -376,6 +381,9 @@ class LetterController extends Controller
             'kode_klasifikasi' => ['nullable', 'in:A,B,C,D,E'],
             'singkatan_kegiatan' => ['nullable', 'string', 'max:50'],
             'tanggal' => ['required', 'date'],
+            'event_date' => ['nullable', 'date'],
+            'event_time' => ['nullable', 'string', 'max:20'],
+            'event_location' => ['nullable', 'string', 'max:255'],
             'lampiran' => ['nullable', 'string', 'max:100'],
             // Undangan (A)
             'nama_diundang' => ['required_if:jenis_surat,undangan', 'nullable', 'string', 'max:255'],
@@ -768,6 +776,9 @@ class LetterController extends Controller
                 'penerima' => $penerima,
                 'lampiran' => $validated['lampiran'] ?? '-',
                 'tanggal' => $tanggal->toDateString(),
+                'event_date' => $validated['event_date'] ?? null,
+                'event_time' => $validated['event_time'] ?? null,
+                'event_location' => $validated['event_location'] ?: ($validated['tempat'] ?? null),
                 'klasifikasi' => 'umum',
                 'lingkup' => $isPanitiaOnly
                     ? 'kepanitiaan'
@@ -1203,6 +1214,30 @@ class LetterController extends Controller
         return $this->files->serve($template->path, $this->files->displayName($template->path, basename($template->path)), 'attachment');
     }
 
+    public function calendarIcs(Request $request, Letter $letter, CalendarIcsService $calendar): SymfonyResponse
+    {
+        abort_unless(
+            $request->user()?->canViewLetter($letter) &&
+            $this->files->canAccessClassification($letter->klasifikasi, $letter->creator_id, $letter->request?->unit_id),
+            403,
+            'Anda tidak memiliki hak akses untuk mengunduh jadwal surat ini.'
+        );
+        abort_if($letter->event_date === null, 404, 'Surat ini tidak memiliki jadwal kegiatan.');
+
+        $nomorText = $letter->nomor ?: 'Belum bernomor';
+        $description = "Nomor Surat: {$nomorText}\nTujuan: {$letter->penerima}";
+
+        return $calendar->download(
+            'letter-'.$letter->id.'@himatekva.unsulbar',
+            $letter->perihal,
+            $letter->event_date,
+            $letter->event_time,
+            $letter->event_location,
+            $description,
+            'agenda-surat-'.$letter->id.'.ics'
+        );
+    }
+
     private function formatLetter(Letter $letter, ?string $sekretarisUmumName): array
     {
         $files = $letter->files->sortByDesc('versi')->values();
@@ -1244,6 +1279,10 @@ class LetterController extends Controller
             'klasifikasi' => $letter->klasifikasi,
             'status' => $letter->status,
             'tanggal' => $letter->tanggal?->toDateString(),
+            'event_date' => $letter->event_date?->toDateString(),
+            'event_time' => $letter->event_time,
+            'event_location' => $letter->event_location,
+            'calendar_ics_url' => $letter->event_date ? route('persuratan.letters.calendar', $letter->id) : null,
             'periode' => $letter->period?->nama,
             'unit_pengaju' => $letter->request?->unit?->nama ?? $unitFromCreator ?? '—',
             'pemegang_saat_ini' => $holder,

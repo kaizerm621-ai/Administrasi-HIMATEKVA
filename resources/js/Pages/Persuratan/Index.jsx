@@ -1,4 +1,5 @@
 import AutoInvitationModal from '@/Components/Modals/AutoInvitationModal';
+import CalendarActionMenu from '@/Components/CalendarActionMenu';
 import CopyButton from '@/Components/CopyButton';
 import DeleteConfirmModal from '@/Components/Modals/DeleteConfirmModal';
 import LetterActionModal from '@/Components/Modals/LetterActionModal';
@@ -461,6 +462,9 @@ export default function Persuratan({
         pengirim: '',
         tanggal_terima: todayString,
         perihal: '',
+        event_date: '',
+        event_time: '',
+        event_location: '',
         file: null,
     });
 
@@ -1066,6 +1070,16 @@ export default function Persuratan({
                                     </div>
 
                                     <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                                        {selectedLetter.event_date && (
+                                            <CalendarActionMenu
+                                                title={selectedLetter.perihal}
+                                                eventDate={selectedLetter.event_date}
+                                                eventTime={selectedLetter.event_time}
+                                                location={selectedLetter.event_location}
+                                                description={`Nomor Surat: ${selectedLetter.nomor || 'Belum bernomor'}\nTujuan: ${selectedLetter.penerima || '-'}`}
+                                                icsUrl={selectedLetter.calendar_ics_url}
+                                            />
+                                        )}
                                         <a
                                             href={selectedLetter.download_numbered_url}
                                             className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:flex-none ${
@@ -1336,7 +1350,7 @@ export default function Persuratan({
                         <div className="min-w-0 app-card p-4 sm:p-6 lg:col-span-7">
                             <h2 className="text-sm font-bold text-slate-900">Ajukan Permintaan Surat Baru</h2>
                             <p className="mt-0.5 text-xs text-slate-600">
-                                Isi kebutuhan surat resmi. Sekretaris Umum akan memeriksa dan menerbitkan nomor otomatis.
+                                Untuk Bidang/Pengurus yang meminta dibuatkan surat oleh Sekretaris Umum. (Sekretaris Panitia dapat langsung membuat surat &amp; nomor otomatis kepanitiaan melalui tab Buat Surat Otomatis.)
                             </p>
 
                             <form onSubmit={submitInlineRequest} className="mt-5 space-y-4">
@@ -1537,7 +1551,7 @@ export default function Persuratan({
                                 Antrean Permintaan Masuk ({letterRequests.length})
                             </h2>
                             <p className="mt-0.5 text-xs text-slate-600">
-                                Menunggu pemeriksaan Sekretaris Umum
+                                Menunggu tindak lanjut Sekretaris Umum
                             </p>
 
                             <div className="mt-4 space-y-3">
@@ -1685,6 +1699,17 @@ export default function Persuratan({
                                                     <Icon name="download" className="h-3.5 w-3.5" />
                                                     Unduh
                                                 </a>
+                                                {item.event_date && (
+                                                    <CalendarActionMenu
+                                                        compact
+                                                        title={item.perihal}
+                                                        eventDate={item.event_date}
+                                                        eventTime={item.event_time}
+                                                        location={item.event_location}
+                                                        description={`Nomor Asal: ${item.nomor_asal}\nPengirim: ${item.pengirim}`}
+                                                        icsUrl={item.calendar_ics_url}
+                                                    />
+                                                )}
                                                 {canManage && item.delete_url && (
                                                     <button
                                                         type="button"
@@ -1774,6 +1799,45 @@ export default function Persuratan({
                                     className={INPUT_CLASS}
                                 />
                             </Field>
+
+                            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-2.5">
+                                <p className="text-xs font-bold text-slate-800">
+                                    Jadwal Kegiatan (Opsional)
+                                </p>
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                    <Field label="Tanggal Kegiatan">
+                                        <input
+                                            type="date"
+                                            value={incomingForm.data.event_date}
+                                            onChange={(e) =>
+                                                incomingForm.setData('event_date', e.target.value)
+                                            }
+                                            className="app-input-compact"
+                                        />
+                                    </Field>
+                                    <Field label="Waktu (WITA)">
+                                        <input
+                                            type="time"
+                                            value={incomingForm.data.event_time}
+                                            onChange={(e) =>
+                                                incomingForm.setData('event_time', e.target.value)
+                                            }
+                                            className="app-input-compact"
+                                        />
+                                    </Field>
+                                </div>
+                                <Field label="Lokasi Kegiatan">
+                                    <input
+                                        type="text"
+                                        value={incomingForm.data.event_location}
+                                        onChange={(e) =>
+                                            incomingForm.setData('event_location', e.target.value)
+                                        }
+                                        placeholder="Contoh: Ruang Seminar FKIP / Sekretariat HIMATEKVA"
+                                        className="app-input-compact"
+                                    />
+                                </Field>
+                            </div>
 
                             <div>
                                 <label

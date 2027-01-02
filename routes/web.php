@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ArchiveController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IncomingLetterController;
 use App\Http\Controllers\LetterController;
@@ -46,8 +47,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('persuratan.letters.create-invitation');
     Route::post('/persuratan/surat-undangan-otomatis', [LetterController::class, 'storeInvitation'])
         ->name('persuratan.letters.invitation.store');
+    Route::get('/persuratan/surat-masuk/{incomingLetter}/kalender.ics', [IncomingLetterController::class, 'calendarIcs'])
+        ->name('persuratan.incoming.calendar');
+    Route::get('/persuratan/surat-keluar/{letter}/kalender.ics', [LetterController::class, 'calendarIcs'])
+        ->name('persuratan.letters.calendar');
 
     Route::get('/arsip-digital', [ArchiveController::class, 'index'])->name('arsip.index');
+    Route::get('/aktivitas', [CalendarController::class, 'index'])->name('aktivitas.index');
+    Route::redirect('/kalender', '/aktivitas');
     Route::get('/arsip-digital/folder/{kode}', [ArchiveController::class, 'folder'])->name('arsip.folder');
     Route::post('/arsip-digital', [ArchiveController::class, 'store'])->middleware('admin')->name('arsip.store');
     Route::get('/arsip-digital/{source}/{id}/pratinjau', [ArchiveController::class, 'preview'])
@@ -92,6 +99,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('report.access')->group(function () {
         Route::get('/laporan-agenda', [ReportController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan-agenda/cetak', [ReportController::class, 'printView'])->name('laporan.print');
         Route::get('/laporan-agenda/export/csv', [ReportController::class, 'exportCsv'])->name('laporan.export.csv');
         Route::get('/laporan-agenda/export/xlsx', [ReportController::class, 'exportXlsx'])->name('laporan.export.xlsx');
     });

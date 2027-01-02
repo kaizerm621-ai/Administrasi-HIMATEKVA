@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\IncomingLetter;
 use App\Models\Letter;
 use App\Models\NumberSequence;
 use App\Models\Period;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -102,6 +105,91 @@ class ReportController extends Controller
     {
         // Fallback to Excel-compatible UTF-8 CSV stream when PhpSpreadsheet is not installed
         return $this->streamAgendaCsv($request, 'csv');
+    }
+
+    public function printView(Request $request): View
+    {
+        $activePeriod = Period::where('status', 'aktif')->first();
+        $defaultYear = $activePeriod?->mulai?->year ?? now()->year;
+
+        $filters = [
+            'tahun' => $request->input('tahun', (string) $defaultYear),
+            'kode' => $request->input('kode', ''),
+            'dari_tanggal' => $request->input('dari_tanggal', ''),
+            'sampai_tanggal' => $request->input('sampai_tanggal', ''),
+            'status' => $request->input('status', ''),
+        ];
+
+        $letters = $this->buildFilteredQuery($filters)
+            ->with('category')
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get();
+
+        $incomingLetters = ($filters['kode'] === '' && $filters['status'] === '')
+            ? IncomingLetter::query()
+                ->when($filters['tahun'] !== '' && $filters['tahun'] !== 'all', function (Builder $q) use ($filters) {
+                    $q->whereYear('tanggal_terima', (int) $filters['tahun']);
+                })
+                ->when($filters['dari_tanggal'] !== '', function (Builder $q) use ($filters) {
+                    $q->whereDate('tanggal_terima', '>=', $filters['dari_tanggal']);
+                })
+                ->when($filters['sampai_tanggal'] !== '', function (Builder $q) use ($filters) {
+                    $q->whereDate('tanggal_terima', '<=', $filters['sampai_tanggal']);
+                })
+                ->orderBy('tanggal_terima')
+                ->orderBy('id')
+                ->get()
+            : collect();
+
+        $codeLabels = [
+            'A' => 'Internal',
+            'B' => 'Eksternal',
+            'C' => 'Tugas/Mandat',
+            'D' => 'Sertifikat',
+            'E' => 'Keputusan',
+        ];
+
+        $recapByCode = collect($codeLabels)->map(function (string $label, string $kode) use ($letters) {
+            $matching = $letters->filter(fn (Letter $l) => $l->category?->kode === $kode);
+            return [
+                'kode' => $kode,
+                'label' => $label,
+                'total' => $matching->count(),
+                'cancelled' => $matching->where('status', 'Dibatalkan')->count(),
+            ];
+        })->values();
+
+        $ketuaUmum = $activePeriod
+            ? User::query()
+                ->where('status', 'aktif')
+                ->whereHas('assignments', fn (Builder $q) => $q
+                    ->where('period_id', $activePeriod->id)
+                    ->where('peran', 'ketua'))
+                ->value('name')
+            : null;
+
+        $sekretarisUmum = $activePeriod
+            ? User::query()
+                ->where('status', 'aktif')
+                ->whereHas('assignments', fn (Builder $q) => $q
+                    ->where('period_id', $activePeriod->id)
+                    ->where('peran', 'sekretaris_umum'))
+                ->value('name')
+            : null;
+
+        return view('reports.buku-agenda-cetak', [
+            'activePeriodName' => $activePeriod?->nama ?? '2026/2027',
+            'filters' => $filters,
+            'letters' => $letters,
+            'incomingLetters' => $incomingLetters,
+            'recapByCode' => $recapByCode,
+            'totalCancelled' => $letters->where('status', 'Dibatalkan')->count(),
+            'printedAtWita' => now('Asia/Makassar')->locale('id')->translatedFormat('d F Y, H:i').' WITA',
+            'printedDateWita' => now('Asia/Makassar')->locale('id')->translatedFormat('d F Y'),
+            'ketuaUmum' => $ketuaUmum ?? 'Ketua Umum HIMATEKVA',
+            'sekretarisUmum' => $sekretarisUmum ?? 'Sekretaris Umum HIMATEKVA',
+        ]);
     }
 
     private function streamAgendaCsv(Request $request, string $extension): StreamedResponse

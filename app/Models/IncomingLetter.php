@@ -17,6 +17,9 @@ class IncomingLetter extends Model
         'pengirim',
         'perihal',
         'tanggal_terima',
+        'event_date',
+        'event_time',
+        'event_location',
         'path',
         'hash',
     ];
@@ -25,6 +28,7 @@ class IncomingLetter extends Model
     {
         return [
             'tanggal_terima' => 'date',
+            'event_date' => 'date:Y-m-d',
         ];
     }
 

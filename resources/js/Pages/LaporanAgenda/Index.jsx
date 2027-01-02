@@ -82,7 +82,19 @@ export default function LaporanAgendaIndex({
                     </p>
                 </div>
 
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+                    <a
+                        href={buildExportUrl('laporan.print')}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="app-btn-secondary w-full sm:w-auto"
+                    >
+                        <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        <span>Cetak Buku Agenda (PDF)</span>
+                    </a>
+
                     <button
                         type="button"
                         onClick={() =>

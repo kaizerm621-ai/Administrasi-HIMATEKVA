@@ -5,15 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\IncomingLetter;
 use App\Models\Period;
+use App\Services\CalendarIcsService;
 use App\Services\PrivateFileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class IncomingLetterController extends Controller
 {
-    public function __construct(private readonly PrivateFileService $files) {}
+    public function __construct(
+        private readonly PrivateFileService $files,
+        private readonly CalendarIcsService $calendar
+    ) {}
 
     public function store(Request $request): RedirectResponse
     {
@@ -24,6 +29,9 @@ class IncomingLetterController extends Controller
             'pengirim' => ['required', 'string', 'max:255'],
             'tanggal_terima' => ['required', 'date'],
             'perihal' => ['required', 'string', 'max:255'],
+            'event_date' => ['nullable', 'date'],
+            'event_time' => ['nullable', 'string', 'max:20'],
+            'event_location' => ['nullable', 'string', 'max:255'],
             'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
             'file.required' => 'Pindaian atau PDF surat masuk wajib diunggah.',
@@ -41,6 +49,9 @@ class IncomingLetterController extends Controller
             'pengirim' => $validated['pengirim'],
             'perihal' => $validated['perihal'],
             'tanggal_terima' => $validated['tanggal_terima'],
+            'event_date' => $validated['event_date'] ?? null,
+            'event_time' => $validated['event_time'] ?? null,
+            'event_location' => $validated['event_location'] ?? null,
             'path' => $stored['path'],
             'hash' => $stored['hash'],
         ]);
@@ -110,5 +121,27 @@ class IncomingLetterController extends Controller
             'title' => 'Surat Masuk Dihapus',
             'message' => 'Surat masuk beserta berkas fisiknya berhasil dihapus.',
         ]);
+    }
+
+    public function calendarIcs(Request $request, IncomingLetter $incomingLetter): SymfonyResponse
+    {
+        abort_unless(
+            $request->user()?->canViewIncomingLetters(),
+            403,
+            'Anda tidak memiliki hak akses untuk mengunduh jadwal surat masuk ini.'
+        );
+        abort_if($incomingLetter->event_date === null, 404, 'Surat masuk ini tidak memiliki jadwal kegiatan.');
+
+        $description = "Nomor Surat: {$incomingLetter->nomor_asal}\nPengirim: {$incomingLetter->pengirim}";
+
+        return $this->calendar->download(
+            'incoming-'.$incomingLetter->id.'@himatekva.unsulbar',
+            $incomingLetter->perihal,
+            $incomingLetter->event_date,
+            $incomingLetter->event_time,
+            $incomingLetter->event_location,
+            $description,
+            'agenda-surat-masuk-'.$incomingLetter->id.'.ics'
+        );
     }
 }

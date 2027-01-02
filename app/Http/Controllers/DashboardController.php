@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\IncomingLetter;
 use App\Models\Letter;
 use App\Models\NumberSequence;
 use App\Models\OrganizationStructure;
@@ -200,6 +201,30 @@ class DashboardController extends Controller
                 ->count()
             : 0;
 
+        $todayWita = now('Asia/Makassar')->toDateString();
+        $endWindowWita = now('Asia/Makassar')->addDays(14)->toDateString();
+
+        $upcomingEvents = ($user && $user->canViewIncomingLetters($activePeriod))
+            ? IncomingLetter::query()
+                ->when($activePeriod, fn ($q) => $q->where('period_id', $activePeriod->id))
+                ->whereNotNull('event_date')
+                ->whereBetween('event_date', [$todayWita, $endWindowWita])
+                ->orderBy('event_date')
+                ->orderBy('event_time')
+                ->limit(4)
+                ->get()
+                ->map(fn (IncomingLetter $incoming) => [
+                    'id' => 'incoming-'.$incoming->id,
+                    'source' => 'surat_masuk',
+                    'perihal' => $incoming->perihal,
+                    'nomor' => $incoming->nomor_asal,
+                    'event_date' => $incoming->event_date->toDateString(),
+                    'event_time' => $incoming->event_time,
+                    'event_location' => $incoming->event_location,
+                ])
+                ->values()
+            : collect();
+
         return Inertia::render('Dashboard', [
             'kpis' => [
                 'surat_diajukan' => $suratDiajukan,
@@ -217,6 +242,7 @@ class DashboardController extends Controller
             'letterSequences' => $letterSequences,
             'letterQueue' => $letterQueue,
             'recentLogs' => $recentLogs,
+            'upcomingEvents' => $upcomingEvents,
         ]);
     }
 }
