@@ -1,5 +1,6 @@
 import CommandPaletteModal from '@/Components/Modals/CommandPaletteModal';
 import HimatekvaLogo from '@/Components/HimatekvaLogo';
+import InstallPwaBanner from '@/Components/InstallPwaBanner';
 import ToastHost from '@/Components/Toast';
 import { Link, usePage } from '@inertiajs/react';
 import { motion } from 'framer-motion';
@@ -454,6 +455,7 @@ export default function AuthenticatedLayout({ header, children }) {
 
             {/* Global toast notifications (flash server + peristiwa klien) */}
             <ToastHost />
+            <InstallPwaBanner />
             <CommandPaletteModal
                 open={commandPaletteOpen}
                 onClose={() => setCommandPaletteOpen(false)}

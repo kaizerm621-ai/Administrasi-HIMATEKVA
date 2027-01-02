@@ -1,6 +1,7 @@
 import HeroParticles from '@/Components/HeroParticles';
 import HimatekvaLogo from '@/Components/HimatekvaLogo';
 import InputError from '@/Components/InputError';
+import InstallPwaBanner from '@/Components/InstallPwaBanner';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
@@ -433,6 +434,8 @@ export default function Login({ status, canResetPassword }) {
                     </p>
                 </motion.div>
             </main>
+
+            <InstallPwaBanner />
         </div>
     );
 }
