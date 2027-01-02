@@ -520,8 +520,26 @@ class LetterController extends Controller
             $nomor = "{$category->kode}.{$urut}/{$keg}/HIMATEKVA/FKIP-UNSULBAR/{$romawi}/{$year}";
             $tanggalSuratFormatted = $tanggal->locale('id')->translatedFormat('d F Y');
 
-            $templatePath = storage_path('app/templates/'.$templateConfig['file']);
+            $templateDir = storage_path('app/templates');
+            $templatePath = $templateDir.'/'.$templateConfig['file'];
+            if (! is_file($templatePath) && is_dir($templateDir)) {
+                $targetLower = strtolower($templateConfig['file']);
+                foreach (scandir($templateDir) ?: [] as $entry) {
+                    if (strtolower($entry) === $targetLower && is_file($templateDir.'/'.$entry)) {
+                        $templatePath = $templateDir.'/'.$entry;
+                        break;
+                    }
+                }
+            }
             abort_unless(is_file($templatePath), 500, 'Templat '.$templateConfig['file'].' belum tersedia di storage/app/templates.');
+
+            $tempDir = storage_path('app/temp');
+            if (! is_dir($tempDir)) {
+                @mkdir($tempDir, 0755, true);
+            }
+            if (is_dir($tempDir) && is_writable($tempDir)) {
+                Settings::setTempDir($tempDir);
+            }
 
             if (! class_exists(\ZipArchive::class)) {
                 Settings::setZipClass(Settings::PCLZIP);
@@ -684,7 +702,9 @@ class LetterController extends Controller
                 }
             }
 
-            $tmpPath = tempnam(sys_get_temp_dir(), 'himatekva_docx_');
+            $activeTempDir = (is_dir($tempDir) && is_writable($tempDir)) ? $tempDir : sys_get_temp_dir();
+            $tmpPath = tempnam($activeTempDir, 'himatekva_docx_');
+            abort_if($tmpPath === false, 500, 'Gagal membuat berkas sementara untuk dokumen .docx.');
             $template->saveAs($tmpPath);
             $docxBytes = (string) file_get_contents($tmpPath);
             @unlink($tmpPath);

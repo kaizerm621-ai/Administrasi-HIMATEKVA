@@ -79,6 +79,13 @@ class PrivateFileService
         $safeName = date('Ymd').'_'.$slug.'_'.bin2hex(random_bytes(3)).'.'.$cleanExt;
 
         $directory = trim($directory, '/');
+        if ($directory !== '') {
+            try {
+                $this->disk()->makeDirectory($directory);
+            } catch (\Throwable) {
+                // Abaikan jika adapter (mis. Google Drive) tidak memerlukan pembuatan direktori eksplisit
+            }
+        }
         $path = ($directory !== '' ? $directory.'/' : '').$safeName;
 
         $this->disk()->put($path, $content);

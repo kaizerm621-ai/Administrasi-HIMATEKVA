@@ -108,6 +108,18 @@
             .btn-secondary:hover {
                 background: rgba(255, 255, 255, 0.12);
             }
+            .debug-box {
+                margin: 0 0 22px;
+                padding: 12px 14px;
+                border-radius: 10px;
+                border: 1px solid rgba(248, 113, 113, 0.35);
+                background: rgba(127, 29, 29, 0.25);
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-size: 12px;
+                line-height: 1.5;
+                color: #fecaca;
+                word-break: break-word;
+            }
         </style>
     </head>
     <body>
@@ -120,6 +132,14 @@
             <p>
                 Sistem sedang mengalami kendala teknis sementara. Silakan muat ulang halaman beberapa saat lagi atau kembali ke Beranda.
             </p>
+            @if (config('app.debug') && isset($exception))
+                <div class="debug-box">
+                    <div><strong>Error:</strong> {{ $exception->getMessage() ?: get_class($exception) }}</div>
+                    <div style="margin-top: 6px; opacity: 0.9;">
+                        <strong>Lokasi:</strong> {{ $exception->getFile() }}:{{ $exception->getLine() }}
+                    </div>
+                </div>
+            @endif
             <div class="actions">
                 <a href="{{ url('/') }}" class="btn-primary">Kembali ke Beranda</a>
                 <a href="{{ url('/dashboard') }}" class="btn-secondary">Buka Dashboard</a>
