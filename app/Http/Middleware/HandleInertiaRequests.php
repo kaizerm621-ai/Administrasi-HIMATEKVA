@@ -72,6 +72,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => $this->normalizeFlash($request->session()->get('success'), 'success'),
                 'error' => $this->normalizeFlash($request->session()->get('error'), 'error'),
+                'generated_letter' => fn () => $request->session()->get('generated_letter'),
             ],
         ];
     }

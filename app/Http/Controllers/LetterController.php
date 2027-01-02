@@ -15,12 +15,15 @@ use App\Models\Template;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\PrivateFileService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpWord\Settings;
+use PhpOffice\PhpWord\TemplateProcessor;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class LetterController extends Controller
@@ -121,9 +124,11 @@ class LetterController extends Controller
                     'tanggal_terima' => $incoming->tanggal_terima?->toDateString(),
                     'periode' => $incoming->period?->nama,
                     'pencatat' => $incoming->recorder?->name,
+                    'berkas' => basename($incoming->path),
                     'has_file' => $this->files->exists($incoming->path),
                     'preview_url' => route('arsip.preview', ['incoming-letter', $incoming->id]),
                     'download_url' => route('arsip.download', ['incoming-letter', $incoming->id]),
+                    'delete_url' => route('persuratan.incoming.destroy', $incoming->id),
                 ])
                 ->values()
             : collect();
@@ -286,6 +291,347 @@ class LetterController extends Controller
         ]);
     }
 
+    public function createInvitation(Request $request): Response
+    {
+        $activePeriod = Period::where('status', 'aktif')->first();
+        $year = (int) now()->year;
+        $sequences = NumberSequence::where('tahun', $year)->get()->keyBy('kode_jenis');
+
+        $nextNumbers = [];
+        foreach (['A', 'B', 'C', 'D', 'E'] as $kode) {
+            $next = ((int) ($sequences->get($kode)?->urutan_terakhir ?? 0)) + 1;
+            $nextNumbers[$kode] = str_pad((string) $next, 3, '0', STR_PAD_LEFT);
+        }
+
+        $ketuaUmum = $activePeriod
+            ? User::query()
+                ->whereHas('assignments', fn ($q) => $q
+                    ->where('period_id', $activePeriod->id)
+                    ->where('peran', 'ketua'))
+                ->first()
+            : null;
+        $sekum = $activePeriod ? $this->sekretarisUmumFor($activePeriod->id) : null;
+
+        $defaultKode = strtoupper((string) $request->query('kode', 'A'));
+        if (! in_array($defaultKode, ['A', 'B', 'C', 'D', 'E'], true)) {
+            $defaultKode = 'A';
+        }
+
+        return Inertia::render('Persuratan/BuatSurat', [
+            'defaultKode' => $defaultKode,
+            'activePeriodName' => $activePeriod?->nama ?? '2026/2027',
+            'driveFolderPath' => $this->files->periodSegment($activePeriod?->nama).'/Surat_Keluar',
+            'nextNumbers' => $nextNumbers,
+            'defaultSigners' => [
+                'ketua_umum' => $ketuaUmum?->name ?? '',
+                'sekretaris_umum' => $sekum?->name ?? '',
+            ],
+        ]);
+    }
+
+    public function storeInvitation(Request $request): RedirectResponse
+    {
+        $activePeriod = Period::where('status', 'aktif')->firstOrFail();
+
+        $validated = $request->validate([
+            'jenis_surat' => ['required', 'in:undangan,permohonan,delegasi,keterangan,notulensi'],
+            'singkatan_kegiatan' => ['nullable', 'string', 'max:50'],
+            'tanggal' => ['required', 'date'],
+            'lampiran' => ['nullable', 'string', 'max:100'],
+            // Undangan (A)
+            'nama_diundang' => ['required_if:jenis_surat,undangan', 'nullable', 'string', 'max:255'],
+            'nama_kegiatan' => ['required_if:jenis_surat,undangan,delegasi', 'nullable', 'string', 'max:255'],
+            'hari_tanggal' => ['required_if:jenis_surat,undangan,permohonan,delegasi,notulensi', 'nullable', 'string', 'max:255'],
+            'pukul' => ['required_if:jenis_surat,undangan,notulensi', 'nullable', 'string', 'max:100'],
+            'tempat' => ['required_if:jenis_surat,undangan,permohonan,delegasi,notulensi', 'nullable', 'string', 'max:255'],
+            'nama_ketua_panitia' => ['nullable', 'string', 'max:150'],
+            'nim_ketua_panitia' => ['nullable', 'string', 'max:50'],
+            'nama_sekretaris_panitia' => ['nullable', 'string', 'max:150'],
+            'nim_sekretaris_panitia' => ['nullable', 'string', 'max:50'],
+            // Permohonan (B)
+            'jenis_permohonan' => ['required_if:jenis_surat,permohonan', 'nullable', 'string', 'max:255'],
+            'tujuan_instansi' => ['required_if:jenis_surat,permohonan', 'nullable', 'string', 'max:255'],
+            'rincian_acara' => ['required_if:jenis_surat,permohonan', 'nullable', 'string', 'max:1000'],
+            // Delegasi (C)
+            'tujuan' => ['required_if:jenis_surat,delegasi', 'nullable', 'string', 'max:255'],
+            'dasar_delegasi' => ['required_if:jenis_surat,delegasi', 'nullable', 'string', 'max:500'],
+            'penyelenggara' => ['required_if:jenis_surat,delegasi', 'nullable', 'string', 'max:255'],
+            'delegasi' => ['nullable', 'array'],
+            'delegasi.*.nama' => ['nullable', 'string', 'max:150'],
+            'delegasi.*.nim' => ['nullable', 'string', 'max:50'],
+            'delegasi.*.angkatan' => ['nullable', 'string', 'max:20'],
+            // Keterangan (D)
+            'nama_lengkap' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:150'],
+            'nim' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:50'],
+            'jabatan' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:150'],
+            'periode' => ['nullable', 'string', 'max:50'],
+            'keperluan' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:500'],
+            // Notulensi (E)
+            'judul_rapat' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:255'],
+            'pimpinan_rapat' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:150'],
+            'nim_pimpinan' => ['nullable', 'string', 'max:50'],
+            'jumlah_hadir' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:50'],
+            'pembahasan' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:3000'],
+            'keputusan' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:3000'],
+            'nama_notulis' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:150'],
+            'nim_notulis' => ['nullable', 'string', 'max:50'],
+            // Pengurus Umum
+            'nama_ketua' => ['nullable', 'string', 'max:150'],
+            'nim_ketua' => ['nullable', 'string', 'max:50'],
+            'nama_sekretaris' => ['nullable', 'string', 'max:150'],
+            'nim_sekretaris' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $templateConfig = [
+            'undangan' => ['kode' => 'A', 'file' => 'surat-undangan.docx', 'prefix' => 'Undangan', 'default_keg' => 'UNDANGAN'],
+            'permohonan' => ['kode' => 'B', 'file' => 'surat-permohonan.docx', 'prefix' => 'Permohonan', 'default_keg' => 'PERMOHONAN'],
+            'delegasi' => ['kode' => 'C', 'file' => 'surat-delegasi.docx', 'prefix' => 'Delegasi', 'default_keg' => 'DELEGASI'],
+            'keterangan' => ['kode' => 'D', 'file' => 'surat-keterangan.docx', 'prefix' => 'Keterangan', 'default_keg' => 'KET'],
+            'notulensi' => ['kode' => 'E', 'file' => 'notulensi-rapat.docx', 'prefix' => 'Notulensi', 'default_keg' => 'RAPAT'],
+        ][$validated['jenis_surat']];
+
+        $category = Category::where('kode', $templateConfig['kode'])->firstOrFail();
+        $tanggal = Carbon::parse($validated['tanggal']);
+        $year = (int) $tanggal->year;
+        $month = (int) $tanggal->month;
+        $romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][$month - 1] ?? 'I';
+        $kegRaw = $validated['singkatan_kegiatan'] ?: $templateConfig['default_keg'];
+        $keg = strtoupper(preg_replace('/[^A-Za-z0-9\-]+/', '', str_replace(' ', '-', $kegRaw))) ?: $templateConfig['default_keg'];
+
+        $ketuaUmumUser = User::query()
+            ->whereHas('assignments', fn ($q) => $q
+                ->where('period_id', $activePeriod->id)
+                ->where('peran', 'ketua'))
+            ->first();
+        $sekumUser = $this->sekretarisUmumFor($activePeriod->id);
+
+        $namaKetua = $validated['nama_ketua'] ?: ($ketuaUmumUser?->name ?? 'Ketua Umum HIMATEKVA');
+        $nimKetua = $validated['nim_ketua'] ?: '-';
+        $namaSekretaris = $validated['nama_sekretaris'] ?: ($sekumUser?->name ?? 'Sekretaris Umum HIMATEKVA');
+        $nimSekretaris = $validated['nim_sekretaris'] ?: '-';
+
+        $createdLetter = null;
+        $createdFile = null;
+
+        DB::transaction(function () use (
+            $request,
+            $activePeriod,
+            $category,
+            $templateConfig,
+            $validated,
+            $tanggal,
+            $year,
+            $romawi,
+            $keg,
+            $namaKetua,
+            $nimKetua,
+            $namaSekretaris,
+            $nimSekretaris,
+            &$createdLetter,
+            &$createdFile
+        ): void {
+            /** @var NumberSequence $sequence */
+            $sequence = NumberSequence::query()
+                ->where('tahun', $year)
+                ->where('kode_jenis', $category->kode)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $sequence) {
+                $sequence = NumberSequence::create([
+                    'tahun' => $year,
+                    'kode_jenis' => $category->kode,
+                    'urutan_terakhir' => 0,
+                    'format' => '{kode_urut}/{KEGIATAN}/HIMATEKVA/FKIP-UNSULBAR/{BULAN_ROMAWI}/{TAHUN}',
+                ]);
+                $sequence = NumberSequence::query()
+                    ->whereKey($sequence->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
+
+            $sequence->urutan_terakhir = (int) $sequence->urutan_terakhir + 1;
+            $sequence->save();
+
+            $urutan = (int) $sequence->urutan_terakhir;
+            $urut = str_pad((string) $urutan, 3, '0', STR_PAD_LEFT);
+            $nomor = "{$category->kode}.{$urut}/{$keg}/HIMATEKVA/FKIP-UNSULBAR/{$romawi}/{$year}";
+            $tanggalSuratFormatted = $tanggal->locale('id')->translatedFormat('d F Y');
+
+            $templatePath = storage_path('app/templates/'.$templateConfig['file']);
+            abort_unless(is_file($templatePath), 500, 'Templat '.$templateConfig['file'].' belum tersedia di storage/app/templates.');
+
+            if (! class_exists(\ZipArchive::class)) {
+                Settings::setZipClass(Settings::PCLZIP);
+            }
+
+            $template = new TemplateProcessor($templatePath);
+            $template->setMacroChars('{{', '}}');
+
+            $delegasiRows = collect($validated['delegasi'] ?? [])
+                ->filter(fn ($row) => ! empty(trim((string) ($row['nama'] ?? ''))))
+                ->values()
+                ->map(fn ($row, $idx) => [
+                    'no' => (string) ($idx + 1),
+                    'nama' => (string) ($row['nama'] ?? ''),
+                    'nim' => (string) ($row['nim'] ?? ''),
+                    'angkatan' => (string) ($row['angkatan'] ?? ''),
+                ])
+                ->all();
+
+            if ($validated['jenis_surat'] === 'delegasi' && count($delegasiRows) > 0) {
+                $vars = $template->getVariables();
+                if (in_array('#delegasi', $vars, true)) {
+                    $template->cloneBlock('delegasi', 0, true, false, $delegasiRows);
+                } elseif (in_array('no', $vars, true)) {
+                    $template->cloneRowAndSetValues('no', $delegasiRows);
+                }
+            }
+
+            $values = [
+                'urut' => $urut,
+                'keg' => $keg,
+                'bln' => $romawi,
+                'thn' => (string) $year,
+                'nomor_surat' => $nomor,
+                'lampiran' => $validated['lampiran'] ?: '-',
+                'tanggal_surat' => $tanggalSuratFormatted,
+                'nama_diundang' => $validated['nama_diundang'] ?? '',
+                'nama_kegiatan' => $validated['nama_kegiatan'] ?? '',
+                'hari_tanggal' => $validated['hari_tanggal'] ?? '',
+                'pukul' => $validated['pukul'] ?? '',
+                'tempat' => $validated['tempat'] ?? '',
+                'nama_ketua_panitia' => $validated['nama_ketua_panitia'] ?: $namaKetua,
+                'nim_ketua_panitia' => $validated['nim_ketua_panitia'] ?: $nimKetua,
+                'nama_sekretaris_panitia' => $validated['nama_sekretaris_panitia'] ?: $namaSekretaris,
+                'nim_sekretaris_panitia' => $validated['nim_sekretaris_panitia'] ?: $nimSekretaris,
+                'jenis_permohonan' => $validated['jenis_permohonan'] ?? '',
+                'tujuan_instansi' => $validated['tujuan_instansi'] ?? '',
+                'rincian_acara' => $validated['rincian_acara'] ?? '',
+                'tujuan' => $validated['tujuan'] ?? '',
+                'dasar_delegasi' => $validated['dasar_delegasi'] ?? '',
+                'jumlah_delegasi' => (string) count($delegasiRows),
+                'penyelenggara' => $validated['penyelenggara'] ?? '',
+                'nama_lengkap' => $validated['nama_lengkap'] ?? '',
+                'nim' => $validated['nim'] ?? '',
+                'jabatan' => $validated['jabatan'] ?? '',
+                'periode' => $validated['periode'] ?: $activePeriod->nama,
+                'keperluan' => $validated['keperluan'] ?? '',
+                'judul_rapat' => $validated['judul_rapat'] ?? '',
+                'pimpinan_rapat' => $validated['pimpinan_rapat'] ?? '',
+                'nim_pimpinan' => $validated['nim_pimpinan'] ?? '-',
+                'jumlah_hadir' => $validated['jumlah_hadir'] ?? '',
+                'pembahasan' => $validated['pembahasan'] ?? '',
+                'keputusan' => $validated['keputusan'] ?? '',
+                'nama_notulis' => $validated['nama_notulis'] ?? '',
+                'nim_notulis' => $validated['nim_notulis'] ?? '-',
+                'nama_ketua' => $namaKetua,
+                'nim_ketua' => $nimKetua,
+                'nama_sekretaris' => $namaSekretaris,
+                'nim_sekretaris' => $nimSekretaris,
+            ];
+
+            foreach ($values as $key => $val) {
+                $template->setValue($key, (string) $val);
+            }
+
+            $tmpPath = tempnam(sys_get_temp_dir(), 'himatekva_docx_');
+            $template->saveAs($tmpPath);
+            $docxBytes = (string) file_get_contents($tmpPath);
+            @unlink($tmpPath);
+
+            $periodSeg = $this->files->periodSegment($activePeriod->nama);
+            $stored = $this->files->storeContent(
+                $docxBytes,
+                "{$periodSeg}/Surat_Keluar",
+                "{$templateConfig['prefix']}_{$keg}.docx"
+            );
+
+            $perihal = match ($validated['jenis_surat']) {
+                'undangan' => 'Undangan '.$validated['nama_kegiatan'],
+                'permohonan' => 'Permohonan '.$validated['jenis_permohonan'],
+                'delegasi' => 'Surat Delegasi '.$validated['nama_kegiatan'],
+                'keterangan' => 'Surat Keterangan - '.$validated['nama_lengkap'],
+                'notulensi' => 'Notulensi Rapat: '.$validated['judul_rapat'],
+            };
+
+            $penerima = match ($validated['jenis_surat']) {
+                'undangan' => $validated['nama_diundang'] ?? '-',
+                'permohonan' => $validated['tujuan_instansi'] ?? '-',
+                'delegasi' => $validated['tujuan'] ?? '-',
+                'keterangan' => $validated['nama_lengkap'] ?? '-',
+                'notulensi' => 'Internal HIMATEKVA',
+            };
+
+            $letter = Letter::create([
+                'period_id' => $activePeriod->id,
+                'category_id' => $category->id,
+                'creator_id' => $request->user()->id,
+                'sequence_id' => $sequence->id,
+                'urutan' => $urutan,
+                'nomor' => $nomor,
+                'nama_kegiatan' => $validated['nama_kegiatan'] ?? $validated['judul_rapat'] ?? $validated['jenis_permohonan'] ?? $validated['keperluan'] ?? $perihal,
+                'perihal' => $perihal,
+                'penerima' => $penerima,
+                'lampiran' => $validated['lampiran'] ?? '-',
+                'tanggal' => $tanggal->toDateString(),
+                'klasifikasi' => 'umum',
+                'lingkup' => $validated['jenis_surat'] === 'undangan' && ! empty($validated['nama_ketua_panitia']) ? 'kepanitiaan' : 'himpunan',
+                'status' => 'Bernomor',
+            ]);
+
+            $letterFile = LetterFile::create([
+                'letter_id' => $letter->id,
+                'jenis' => 'draf',
+                'versi' => 1,
+                'path' => $stored['path'],
+                'hash' => $stored['hash'],
+                'ukuran' => $stored['ukuran'],
+                'nama_asli' => $stored['nama_asli'],
+            ]);
+
+            StatusHistory::create([
+                'letter_id' => $letter->id,
+                'user_id' => $request->user()->id,
+                'dari' => null,
+                'ke' => 'Bernomor',
+                'catatan' => 'Surat otomatis (.docx) dibuat & disimpan ke Google Drive: '.$nomor,
+                'waktu' => now(),
+            ]);
+
+            $this->files->log('Buat Surat Otomatis (DOCX)', 'letters', $letter->id, [
+                'jenis_surat' => $validated['jenis_surat'],
+                'nomor' => $nomor,
+                'perihal' => $perihal,
+                'berkas' => basename($stored['path']),
+                'periode' => $activePeriod->nama,
+                'pengguna' => $request->user()?->name,
+                'waktu' => now()->toISOString(),
+            ]);
+
+            $createdLetter = $letter;
+            $createdFile = $letterFile;
+        });
+
+        return back()
+            ->with('success', [
+                'variant' => 'letter',
+                'title' => 'Surat Otomatis (.docx) Berhasil Dibuat',
+                'message' => 'File Word resmi bernomor '.($createdLetter?->nomor ?? '').' tersimpan ke Google Drive.',
+            ])
+            ->with('generated_letter', [
+                'id' => $createdLetter?->id,
+                'nomor' => $createdLetter?->nomor,
+                'perihal' => $createdLetter?->perihal,
+                'kode' => $category->kode,
+                'berkas' => $createdFile?->nama_asli,
+                'download_url' => $createdLetter && $createdFile
+                    ? route('persuratan.letters.files.download', [$createdLetter->id, $createdFile->id])
+                    : null,
+                'archive_url' => route('arsip.folder', $category->kode),
+            ]);
+    }
+
     public function uploadFinal(Letter $letter, Request $request): RedirectResponse
     {
         abort_unless(
@@ -351,6 +697,8 @@ class LetterController extends Controller
         ]);
     }
 
+
+
     public function requestRevision(Letter $letter, Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -388,6 +736,8 @@ class LetterController extends Controller
             'message' => 'Aksi berhasil disimpan & dicatat di riwayat surat.',
         ]);
     }
+
+
 
     public function cancel(Letter $letter, Request $request): RedirectResponse
     {
@@ -429,6 +779,8 @@ class LetterController extends Controller
             'message' => 'Aksi berhasil disimpan & dicatat di riwayat surat.',
         ]);
     }
+
+
 
     public function downloadNumbered(Letter $letter): SymfonyResponse
     {
@@ -500,6 +852,61 @@ class LetterController extends Controller
         return $this->files->serve($file->path, $this->files->displayName($file->path, $file->nama_asli), 'inline');
     }
 
+    public function destroy(Request $request, Letter $letter): RedirectResponse
+    {
+        $letter->load('files');
+        $deletedFiles = [];
+        foreach ($letter->files as $file) {
+            $deletedFiles[] = [
+                'berkas' => $this->files->displayName($file->path, $file->nama_asli),
+                'file_terhapus' => $this->files->delete($file->path),
+            ];
+            $file->delete();
+        }
+
+        $this->files->log('Hapus Surat Keluar', 'letters', $letter->id, [
+            'nomor' => $letter->nomor,
+            'perihal' => $letter->perihal,
+            'berkas' => collect($deletedFiles)->pluck('berkas')->implode(', '),
+            'pengguna' => $request->user()?->name,
+            'waktu' => now()->toISOString(),
+        ]);
+
+        $letter->delete();
+
+        return back()->with('success', [
+            'variant' => 'letter',
+            'title' => 'Surat Keluar Dihapus',
+            'message' => 'Surat keluar beserta berkas fisiknya berhasil dihapus.',
+        ]);
+    }
+
+    public function destroyFile(Request $request, Letter $letter, LetterFile $file): RedirectResponse
+    {
+        abort_unless($file->letter_id === $letter->id, 404);
+
+        $filename = $this->files->displayName($file->path, $file->nama_asli);
+        $deletedFile = $this->files->delete($file->path);
+
+        $this->files->log('Hapus Berkas Surat', 'letter_files', $file->id, [
+            'letter_id' => $letter->id,
+            'nomor' => $letter->nomor,
+            'versi' => $file->versi,
+            'berkas' => $filename,
+            'pengguna' => $request->user()?->name,
+            'file_terhapus' => $deletedFile,
+            'waktu' => now()->toISOString(),
+        ]);
+
+        $file->delete();
+
+        return back()->with('success', [
+            'variant' => 'letter',
+            'title' => 'Berkas Surat Dihapus',
+            'message' => "Berkas {$filename} berhasil dihapus dari penyimpanan.",
+        ]);
+    }
+
     public function downloadTemplate(Template $template): SymfonyResponse
     {
         $this->files->log('Unduh Templat DOCX', 'templates', $template->id, [
@@ -559,6 +966,7 @@ class LetterController extends Controller
             'is_overdue' => $isOverdue,
             'waiting_label' => $this->waitingLabel($hoursWaiting),
             'download_numbered_url' => route('persuratan.letters.download-numbered', $letter->id),
+            'delete_url' => route('persuratan.letters.destroy', $letter->id),
             'can_issue_number' => $letter->nomor === null && ! in_array($letter->status, ['Dibatalkan', 'Diarsipkan'], true),
             'files' => $files->map(fn (LetterFile $file) => [
                 'id' => $file->id,
@@ -571,6 +979,7 @@ class LetterController extends Controller
                 'created_at' => $file->created_at?->toISOString(),
                 'download_url' => route('persuratan.letters.files.download', [$letter->id, $file->id]),
                 'preview_url' => route('persuratan.letters.files.preview', [$letter->id, $file->id]),
+                'delete_url' => route('persuratan.letters.files.destroy', [$letter->id, $file->id]),
             ])->values()->all(),
             'status_history' => $histories->map(fn (StatusHistory $history) => [
                 'id' => $history->id,

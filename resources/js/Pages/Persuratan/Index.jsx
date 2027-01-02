@@ -1,3 +1,6 @@
+import AutoInvitationModal from '@/Components/Modals/AutoInvitationModal';
+import DeleteConfirmModal from '@/Components/Modals/DeleteConfirmModal';
+import DocumentPreviewModal from '@/Components/Modals/DocumentPreviewModal';
 import LetterActionModal from '@/Components/Modals/LetterActionModal';
 import StatusBadge from '@/Components/StatusBadge';
 import UploadFinalModal from '@/Components/Modals/UploadFinalModal';
@@ -288,6 +291,9 @@ export default function Persuratan({
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [showTemplateModal, setShowTemplateModal] = useState(false);
     const [returningRequest, setReturningRequest] = useState(null);
+    const [previewItem, setPreviewItem] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [showAutoInvitationModal, setShowAutoInvitationModal] = useState(false);
     const [isDraggingDraft, setIsDraggingDraft] = useState(false);
     const [isDraggingIncoming, setIsDraggingIncoming] = useState(false);
 
@@ -644,6 +650,18 @@ export default function Persuratan({
                         </Link>
                     )}
 
+                    {canManage && (
+                        <Link
+                            href={route('persuratan.letters.create-invitation', {
+                                kode: activeFolderKode || selectedKode || 'A',
+                            })}
+                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 sm:w-auto"
+                        >
+                            <Icon name="doc" className="h-4 w-4" />
+                            <span>+ Buat Surat Otomatis</span>
+                        </Link>
+                    )}
+
                     {!isKetua && (
                         <button
                             type="button"
@@ -966,17 +984,34 @@ export default function Persuratan({
                                         </p>
                                     </div>
 
-                                    <a
-                                        href={selectedLetter.download_numbered_url}
-                                        className={`inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:w-auto ${
-                                            selectedLetter.files?.length > 0
-                                                ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
-                                                : 'pointer-events-none border-slate-200 bg-slate-50 text-slate-400'
-                                        }`}
-                                    >
-                                        <Icon name="download" className="h-3.5 w-3.5" />
-                                        Unduh PDF Bernomor
-                                    </a>
+                                    <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                                        <a
+                                            href={selectedLetter.download_numbered_url}
+                                            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:flex-none ${
+                                                selectedLetter.files?.length > 0
+                                                    ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+                                                    : 'pointer-events-none border-slate-200 bg-slate-50 text-slate-400'
+                                            }`}
+                                        >
+                                            <Icon name="download" className="h-3.5 w-3.5" />
+                                            Unduh PDF Bernomor
+                                        </a>
+                                        {canManage && selectedLetter.delete_url && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDeleteTarget({
+                                                        delete_url: selectedLetter.delete_url,
+                                                        label: selectedLetter.perihal,
+                                                        sublabel: selectedLetter.nomor || 'Surat Keluar',
+                                                    })
+                                                }
+                                                className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
+                                            >
+                                                Hapus
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Info Grid */}
@@ -1115,15 +1150,25 @@ export default function Persuratan({
                                                         </div>
                                                         <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
                                                             {entry.file.preview_url && (
-                                                                <a
-                                                                    href={entry.file.preview_url}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setPreviewItem({
+                                                                            berkas: entry.file.nama_asli,
+                                                                            berkas_ukuran: entry.file.ukuran,
+                                                                            periode: selectedLetter.periode,
+                                                                            klasifikasi: selectedLetter.klasifikasi,
+                                                                            tanggal: entry.file.created_at,
+                                                                            has_file: true,
+                                                                            preview_url: entry.file.preview_url,
+                                                                            download_url: entry.file.download_url,
+                                                                        })
+                                                                    }
                                                                     title="Pratinjau berkas"
                                                                     className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600"
                                                                 >
                                                                     <Icon name="eye" className="h-4 w-4" />
-                                                                </a>
+                                                                </button>
                                                             )}
                                                             <a
                                                                 href={entry.file.download_url}
@@ -1132,6 +1177,22 @@ export default function Persuratan({
                                                             >
                                                                 <Icon name="download" className="h-4 w-4" />
                                                             </a>
+                                                            {canManage && entry.file.delete_url && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setDeleteTarget({
+                                                                            delete_url: entry.file.delete_url,
+                                                                            label: entry.file.nama_asli,
+                                                                            sublabel: `Versi ${entry.file.versi} • ${entry.file.jenis}`,
+                                                                        })
+                                                                    }
+                                                                    title="Hapus berkas"
+                                                                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                                                                >
+                                                                    <Icon name="close" className="h-4 w-4" />
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 ) : (
@@ -1542,15 +1603,25 @@ export default function Persuratan({
                                         </div>
                                         {item.has_file && (
                                             <div className="flex shrink-0 items-center gap-3 text-xs">
-                                                <a
-                                                    href={item.preview_url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setPreviewItem({
+                                                            berkas: item.berkas || item.perihal,
+                                                            perihal: item.perihal,
+                                                            periode: item.periode,
+                                                            klasifikasi: 'umum',
+                                                            tanggal: item.tanggal_terima,
+                                                            has_file: item.has_file,
+                                                            preview_url: item.preview_url,
+                                                            download_url: item.download_url,
+                                                        })
+                                                    }
                                                     className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900"
                                                 >
                                                     <Icon name="eye" className="h-3.5 w-3.5" />
                                                     Pratinjau
-                                                </a>
+                                                </button>
                                                 <a
                                                     href={item.download_url}
                                                     className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
@@ -1558,6 +1629,21 @@ export default function Persuratan({
                                                     <Icon name="download" className="h-3.5 w-3.5" />
                                                     Unduh
                                                 </a>
+                                                {canManage && item.delete_url && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setDeleteTarget({
+                                                                delete_url: item.delete_url,
+                                                                label: item.perihal,
+                                                                sublabel: `${item.nomor_asal} • ${item.pengirim}`,
+                                                            })
+                                                        }
+                                                        className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:text-rose-700"
+                                                    >
+                                                        Hapus
+                                                    </button>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -2051,6 +2137,24 @@ export default function Persuratan({
                     </div>
                 </form>
             </Modal>
+
+            <DocumentPreviewModal
+                open={Boolean(previewItem)}
+                onClose={() => setPreviewItem(null)}
+                item={previewItem}
+            />
+
+            <DeleteConfirmModal
+                open={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                target={deleteTarget}
+            />
+
+            <AutoInvitationModal
+                open={showAutoInvitationModal}
+                onClose={() => setShowAutoInvitationModal(false)}
+                defaultKode={activeFolderKode || selectedKode || 'A'}
+            />
         </AuthenticatedLayout>
     );
 }

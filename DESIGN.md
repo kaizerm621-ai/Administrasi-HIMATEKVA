@@ -11,6 +11,8 @@ colors:
   ink-muted: "#475569"
   border: "#E2E8F0"
   success: "#157A5A"
+  danger: "#DC2626"
+  danger-hover: "#B91C1C"
 typography:
   display:
     fontFamily: "\"Inter\", ui-sans-serif, system-ui, sans-serif"
@@ -55,6 +57,12 @@ components:
     rounded: "{rounded.md}"
     padding: "0 16px"
     height: "40px"
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "40px"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -78,7 +86,7 @@ components:
 
 **Creative North Star: "The Category Standard"**
 
-Antarmuka mengikuti standar produk kerja profesional: presisi tipografi, kontras tegas, hierarki yang langsung terbaca, serta kontrol formulir yang rapi tanpa dekorasi berlebih. Setiap permukaan mengutamakan data nyata sistem � periode aktif, kategori agenda `A�E`, antrean surat, dan jejak audit � bukan ilustrasi atau angka contoh.
+Antarmuka mengikuti standar produk kerja profesional: presisi tipografi, kontras tegas, hierarki yang langsung terbaca, serta kontrol formulir yang rapi tanpa dekorasi berlebih. Setiap permukaan mengutamakan data nyata sistem — periode aktif, kategori agenda `A–E`, antrean surat, dan jejak audit — bukan ilustrasi atau angka contoh.
 
 Identitas organisasi dibawa oleh logo HIMATEKVA. Area kerja memakai ground sejuk `#F5F7FA`, sidebar terang `#F8FAFC`, dan kartu putih berborder 1px agar navigasi dan konten terasa menyatu sebagai satu produk kerja.
 
@@ -94,21 +102,25 @@ Identitas organisasi dibawa oleh logo HIMATEKVA. Area kerja memakai ground sejuk
 Palet netral dan terkendali: slate sebagai penentu hierarki, biru sebagai penentu aksi.
 
 ### Primary
-- **Action Blue** (#2563EB): tombol utama, item navigasi aktif, fokus input, penanda tab aktif.
-- **Action Blue Hover** (#1D4ED8): state hover tombol utama dan tautan utama.
+- **Action Blue** (`#2563EB`): tombol utama, item navigasi aktif, fokus input, penanda tab aktif.
+- **Action Blue Hover** (`#1D4ED8`): state hover tombol utama dan tautan utama.
 
 ### Neutral
-- **App Ground** (#F5F7FA): latar area kerja utama.
-- **Sidebar** (#F8FAFC): sidebar terautentikasi dan header mobile.
-- **Surface** (#FFFFFF): kartu, tabel, ledger, dan panel formulir.
-- **Ink** (#0F172A): teks utama.
-- **Ink Muted** (#475569): teks sekunder/metadata yang tetap lulus kontras AA pada latar terang.
-- **Border** (#E2E8F0): garis batas utama.
-- **Success** (#157A5A): status selesai/arsip dan penanda integritas.
+- **App Ground** (`#F5F7FA`): latar area kerja utama.
+- **Sidebar** (`#F8FAFC`): sidebar terautentikasi dan header mobile.
+- **Surface** (`#FFFFFF`): kartu, tabel, ledger, dan panel formulir.
+- **Ink** (`#0F172A`): teks utama.
+- **Ink Muted** (`#475569`): teks sekunder/metadata yang tetap lulus kontras AA pada latar terang.
+- **Border** (`#E2E8F0`): garis batas utama.
+
+### Semantic
+- **Success** (`#157A5A`): status selesai/arsip dan penanda integritas.
+- **Danger** (`#DC2626`): tombol hapus dan konfirmasi aksi destruktif.
+- **Danger Hover** (`#B91C1C`): state hover aksi destruktif.
 
 ### Named Rules
 
-**The Single Accent Rule.** Satu aksen `#2563EB` menandai aksi utama dan pilihan aktif. Warna status (emerald, amber, rose, sky) hanya tampil pada badge, catatan metrik, dan indikator keadaan � bukan sebagai warna tombol utama.
+**The Single Accent Rule.** Satu aksen `#2563EB` menandai aksi utama dan pilihan aktif. Warna status (emerald, amber, rose, sky, danger) hanya tampil pada badge, catatan metrik, indikator keadaan, dan konfirmasi aksi destruktif — bukan sebagai warna tombol utama halaman.
 
 **The Soft Offset Rule.** Bayangan hanya menopang batas kartu, tombol, tab aktif, dan modal; konten tidak dilapisi bayangan tambahan atau gradient dekoratif.
 
@@ -120,8 +132,8 @@ Palet netral dan terkendali: slate sebagai penentu hierarki, biru sebagai penent
 - **24px / ExtraBold (800)**: judul halaman (`.app-page-title`), header utama.
 - **20px / Bold (700)**: judul seksi/panel penting.
 - **16px / SemiBold (600)**: judul kartu, brand sidebar, subjudul penting.
-- **14px / Regular�SemiBold (400�600)**: body, item navigasi, isi tabel, tombol, input.
-- **12px / Medium�Bold (500�700)**: label grup, metadata, peran pengguna, badge, caption, tabel sekunder.
+- **14px / Regular–SemiBold (400–600)**: body, item navigasi, isi tabel, tombol, input.
+- **12px / Medium–Bold (500–700)**: label grup, metadata, peran pengguna, badge, caption, tabel sekunder.
 
 ### Aturan
 - Jangan gunakan ukuran di bawah 12px untuk teks fungsional.
@@ -130,9 +142,11 @@ Palet netral dan terkendali: slate sebagai penentu hierarki, biru sebagai penent
 
 ## Layout
 
-Sidebar tetap lebar `240px` (`lg:w-60`) di desktop dengan konten utama `max-w-[1360px]`, padding `16px` di mobile dan `32px` di `sm+`, serta ritme vertikal `16px`�`20px`. Di bawah `lg`, sidebar menjadi overlay dari header mobile setinggi `56px`.
+Sidebar tetap lebar `240px` (`lg:w-60`) di desktop dengan konten utama `max-w-[1360px]`, padding `16px` di mobile dan `32px` di `sm+`, serta ritme vertikal `16px–20px`. Di bawah `lg`, sidebar menjadi overlay dari header mobile setinggi `56px`.
 
 Header halaman memakai `.app-page-header`: satu baris judul + subjudul di kiri dan aksi halaman di kanan. Ringkasan metrik memakai `.app-ledger`. Panel daftar memakai satu kartu utuh dengan baris bersambung, bukan kartu per baris.
+
+Untuk halaman formulir kompleks, gunakan layout **2 kolom** di desktop: kolom kiri (`~65%`) untuk seksi input terkelompok dan kolom kanan (`~35%`, `sticky top-6`) untuk ringkasan/pratinjau dan aksi utama. Di bawah `lg`, kolom otomatis bertumpuk vertikal.
 
 ## Elevation & Depth
 
@@ -149,6 +163,8 @@ Kedalaman bersifat struktural dan lembut: bayangan selalu ber-offset vertikal po
 
 **Secondary Button (`.app-btn-secondary`).** Tinggi `40px`, radius `10px`, putih berborder `slate-200`, teks `slate-700`.
 
+**Danger Button (`.app-btn-danger`).** Tinggi `40px`, radius `10px`, merah `#DC2626` (hover `#B91C1C`), teks putih. Hanya dipakai untuk aksi hapus atau konfirmasi destruktif.
+
 **Inputs (`.app-input`, `.app-input-compact`).** Tinggi `40px`, radius `10px`, border `slate-200`. Fokus `border-blue-500` + `ring-2 ring-blue-500/20`.
 
 **Card (`.app-card`).** Putih, radius `12px`, border `slate-200/90`, bayangan offset lembut.
@@ -156,6 +172,8 @@ Kedalaman bersifat struktural dan lembut: bayangan selalu ber-offset vertikal po
 **Metric Ledger (`.app-ledger`).** Grid bersambung dengan label 12px uppercase, angka 24px extrabold `tabular-nums`, dan catatan 12px.
 
 **Segmented Tabs (`.app-tab-bar`, `.app-tab`, `.app-tab-active`).** Wadah `slate-100/80`, radius `12px`. Tab aktif putih ber-ring `slate-200/80`.
+
+**Document Preview Lightbox.** Backdrop gelap layar penuh (`bg-slate-950/85 backdrop-blur-sm`). Kontainer modal wajib menggunakan tinggi pasti `h-[90vh]` (bukan hanya `max-h-[90vh]`) dengan `flex flex-col overflow-hidden`. Header dan footer menggunakan `shrink-0`, sedangkan area pratinjau dokumen menggunakan `flex-1 min-h-0` agar konten (PDF, gambar, maupun dokumen lain) tidak terpotong di berbagai ukuran layar. Header memuat tombol **Pop-out** (buka tab baru/layar penuh), **Unduh**, dan **Tutup**.
 
 **Sidebar Navigation.** Lebar `240px`, latar `#F8FAFC`, border kanan `slate-200`. Brand (logo + HIMATEKVA + FKIP) di atas, chip periode aktif, dua grup (`Menu Utama`, `Administrasi`), item aktif biru `#EFF6FF` + teks `#2563EB`, item nonaktif `slate-600`. Footer memuat avatar, nama (`line-clamp-2`), peran periode, dan tombol keluar.
 
@@ -174,10 +192,12 @@ Kedalaman bersifat struktural dan lembut: bayangan selalu ber-offset vertikal po
 - Gunakan Inter untuk UI dan JetBrains Mono untuk nomor/kode.
 - Gunakan skala font tunggal 12/14/16/20/24.
 - Gunakan sidebar terang `#F8FAFC` yang konsisten dengan ground aplikasi.
+- Gunakan tinggi pasti (`h-[90vh]`) dan `flex-1 min-h-0` pada modal pratinjau dokumen.
 - Tampilkan data nyata dari database; angka memakai `tabular-nums`.
 
 ### Don't:
 - Jangan memakai font di bawah 12px untuk teks fungsional.
 - Jangan memakai `Plus Jakarta Sans` atau alias `font-serif`.
+- Jangan memakai warna `danger` (`#DC2626`) sebagai tombol aksi utama halaman.
 - Jangan memotong nama pengguna/peran penting tanpa fallback yang terbaca.
 - Jangan memakai warna sekunder yang gagal kontras AA pada latar terang.

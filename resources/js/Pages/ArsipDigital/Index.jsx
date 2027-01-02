@@ -1,3 +1,4 @@
+import DeleteConfirmModal from '@/Components/Modals/DeleteConfirmModal';
 import DocumentPreviewModal from '@/Components/Modals/DocumentPreviewModal';
 import StatusBadge from '@/Components/StatusBadge';
 import UploadArchiveModal from '@/Components/Modals/UploadArchiveModal';
@@ -169,7 +170,7 @@ function Field({ label, error, children }) {
 const INPUT_CLASS =
     'app-input-compact';
 
-function ArchiveActions({ item, onPreview }) {
+function ArchiveActions({ item, onPreview, isAdmin, onDelete }) {
     return (
         <div className="inline-flex w-full items-center gap-2 sm:w-auto">
             <button
@@ -185,6 +186,21 @@ function ArchiveActions({ item, onPreview }) {
             >
                 Unduh
             </a>
+            {isAdmin && item.delete_url && (
+                <button
+                    type="button"
+                    onClick={() =>
+                        onDelete({
+                            delete_url: item.delete_url,
+                            label: item.perihal,
+                            sublabel: item.berkas || item.nomor,
+                        })
+                    }
+                    className="inline-flex flex-1 items-center justify-center rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 sm:flex-none sm:py-1"
+                >
+                    Hapus
+                </button>
+            )}
         </div>
     );
 }
@@ -211,6 +227,7 @@ export default function ArsipDigital({
     const [viewMode, setViewMode] = useState('list');
     const [showUploadModal, setShowUploadModal] = useState(false);
     const [previewItem, setPreviewItem] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
     const [showAllView, setShowAllView] = useState(false);
 
     const hasActiveFilter = Boolean(
@@ -795,7 +812,12 @@ export default function ArsipDigital({
                                                     : ''}
                                             </td>
                                             <td className="py-3.5 pl-3 pr-5 text-right">
-                                                <ArchiveActions item={item} onPreview={setPreviewItem} />
+                                                <ArchiveActions
+                                                    item={item}
+                                                    onPreview={setPreviewItem}
+                                                    isAdmin={isAdmin}
+                                                    onDelete={setDeleteTarget}
+                                                />
                                             </td>
                                         </tr>
                                     );
@@ -926,6 +948,21 @@ export default function ArsipDigital({
                                         >
                                             Unduh Berkas
                                         </a>
+                                        {isAdmin && item.delete_url && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDeleteTarget({
+                                                        delete_url: item.delete_url,
+                                                        label: item.perihal,
+                                                        sublabel: item.berkas || item.nomor,
+                                                    })
+                                                }
+                                                className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
+                                            >
+                                                Hapus
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             );
@@ -1008,6 +1045,12 @@ export default function ArsipDigital({
                 open={Boolean(previewItem)}
                 onClose={() => setPreviewItem(null)}
                 item={previewItem}
+            />
+
+            <DeleteConfirmModal
+                open={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                target={deleteTarget}
             />
         </AuthenticatedLayout>
     );

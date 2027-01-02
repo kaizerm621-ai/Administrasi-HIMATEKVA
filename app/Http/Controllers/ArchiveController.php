@@ -342,6 +342,69 @@ class ArchiveController extends Controller
         return $this->serveItem($source, $id, 'Unduh Berkas Privat', 'attachment');
     }
 
+    public function destroy(Request $request, string $source, int $id): RedirectResponse
+    {
+        if ($source === 'document') {
+            $doc = Document::findOrFail($id);
+            $filename = $this->files->displayName($doc->path);
+            $deletedFile = $this->files->delete($doc->path);
+
+            $this->files->log('Hapus Dokumen Arsip', 'documents', $doc->id, [
+                'berkas' => $filename,
+                'judul' => $doc->judul,
+                'jenis_dokumen' => $doc->jenis_dokumen,
+                'pengguna' => $request->user()?->name,
+                'file_terhapus' => $deletedFile,
+                'waktu' => now()->toISOString(),
+            ]);
+
+            $doc->delete();
+        } elseif ($source === 'incoming-letter') {
+            $incoming = IncomingLetter::findOrFail($id);
+            $filename = $this->files->displayName($incoming->path);
+            $deletedFile = $this->files->delete($incoming->path);
+
+            $this->files->log('Hapus Surat Masuk', 'incoming_letters', $incoming->id, [
+                'berkas' => $filename,
+                'nomor_asal' => $incoming->nomor_asal,
+                'perihal' => $incoming->perihal,
+                'pengguna' => $request->user()?->name,
+                'file_terhapus' => $deletedFile,
+                'waktu' => now()->toISOString(),
+            ]);
+
+            $incoming->delete();
+        } elseif ($source === 'letter') {
+            $letter = Letter::with('files')->findOrFail($id);
+            $deletedFiles = [];
+            foreach ($letter->files as $file) {
+                $deletedFiles[] = [
+                    'berkas' => $this->files->displayName($file->path, $file->nama_asli),
+                    'file_terhapus' => $this->files->delete($file->path),
+                ];
+                $file->delete();
+            }
+
+            $this->files->log('Hapus Surat Keluar', 'letters', $letter->id, [
+                'nomor' => $letter->nomor,
+                'perihal' => $letter->perihal,
+                'berkas' => collect($deletedFiles)->pluck('berkas')->implode(', '),
+                'pengguna' => $request->user()?->name,
+                'waktu' => now()->toISOString(),
+            ]);
+
+            $letter->delete();
+        } else {
+            abort(404, 'Sumber arsip tidak dikenal.');
+        }
+
+        return back()->with('success', [
+            'variant' => 'archive',
+            'title' => 'Dokumen Dihapus',
+            'message' => 'Dokumen beserta berkas fisiknya berhasil dihapus dan dicatat di Log Audit.',
+        ]);
+    }
+
     private function serveItem(string $source, int $id, string $aksi, string $disposition): SymfonyResponse
     {
         [$path, $nama, $objek, $objekId, $detail] = $this->resolveSource($source, $id);
@@ -491,6 +554,7 @@ class ArchiveController extends Controller
                 'detail_url' => route('persuratan.index', ['letter' => $letter->id]),
                 'preview_url' => route('arsip.preview', ['letter', $letter->id]),
                 'download_url' => route('arsip.download', ['letter', $letter->id]),
+                'delete_url' => route('arsip.destroy', ['letter', $letter->id]),
             ]);
         }
 
@@ -522,6 +586,7 @@ class ArchiveController extends Controller
                 'detail_url' => null,
                 'preview_url' => route('arsip.preview', ['incoming-letter', $incoming->id]),
                 'download_url' => route('arsip.download', ['incoming-letter', $incoming->id]),
+                'delete_url' => route('arsip.destroy', ['incoming-letter', $incoming->id]),
             ]);
         }
 
@@ -555,6 +620,7 @@ class ArchiveController extends Controller
                 'detail_url' => null,
                 'preview_url' => route('arsip.preview', ['document', $document->id]),
                 'download_url' => route('arsip.download', ['document', $document->id]),
+                'delete_url' => route('arsip.destroy', ['document', $document->id]),
             ]);
         }
 

@@ -7,6 +7,7 @@ use App\Models\Period;
 use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class PrivateFileService
@@ -45,7 +46,10 @@ class PrivateFileService
     {
         $originalName = $file->getClientOriginalName();
         $extension = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin';
-        $safeName = date('Ymd_His').'_'.bin2hex(random_bytes(6)).'.'.preg_replace('/[^a-zA-Z0-9]/', '', strtolower($extension));
+        $cleanExt = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($extension)) ?: 'bin';
+        $baseName = pathinfo($originalName, PATHINFO_FILENAME);
+        $slug = substr(Str::slug($baseName) ?: 'berkas', 0, 80);
+        $safeName = date('Ymd').'_'.$slug.'_'.bin2hex(random_bytes(3)).'.'.$cleanExt;
 
         $realPath = $file->getRealPath();
         $hash = $realPath ? (hash_file('sha256', $realPath) ?: sha1($originalName.$safeName)) : sha1($originalName.$safeName);
@@ -62,6 +66,32 @@ class PrivateFileService
     }
 
     /**
+     * Simpan konten mentah (misalnya PDF hasil render DomPDF) ke disk arsip terkonfigurasi.
+     *
+     * @return array{path: string, hash: string, ukuran: int, nama_asli: string}
+     */
+    public function storeContent(string $content, string $directory, string $originalName): array
+    {
+        $extension = pathinfo($originalName, PATHINFO_EXTENSION) ?: 'pdf';
+        $cleanExt = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($extension)) ?: 'pdf';
+        $baseName = pathinfo($originalName, PATHINFO_FILENAME);
+        $slug = substr(Str::slug($baseName) ?: 'berkas', 0, 80);
+        $safeName = date('Ymd').'_'.$slug.'_'.bin2hex(random_bytes(3)).'.'.$cleanExt;
+
+        $directory = trim($directory, '/');
+        $path = ($directory !== '' ? $directory.'/' : '').$safeName;
+
+        $this->disk()->put($path, $content);
+
+        return [
+            'path' => $path,
+            'hash' => hash('sha256', $content),
+            'ukuran' => strlen($content),
+            'nama_asli' => $originalName,
+        ];
+    }
+
+    /**
      * Sajikan berkas privat secara streaming (inline pratinjau atau attachment unduh).
      */
     public function serve(?string $path, string $nama, string $disposition = 'attachment'): Response
@@ -70,7 +100,8 @@ class PrivateFileService
 
         abort_if(! $path || ! $disk->exists($path), 404, 'Berkas fisik tidak ditemukan pada penyimpanan privat.');
 
-        $mime = $disk->mimeType($path) ?: 'application/octet-stream';
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION) ?: pathinfo($nama, PATHINFO_EXTENSION));
+        $mime = $this->mimeForExtension($ext) ?? ($disk->mimeType($path) ?: 'application/octet-stream');
         $filename = $this->safeFilename($nama);
         $stream = $disk->readStream($path);
 
@@ -87,6 +118,47 @@ class PrivateFileService
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    private function mimeForExtension(string $ext): ?string
+    {
+        return match ($ext) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
+            'svg' => 'image/svg+xml',
+            'txt' => 'text/plain; charset=UTF-8',
+            'csv' => 'text/csv; charset=UTF-8',
+            'json' => 'application/json; charset=UTF-8',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'doc' => 'application/msword',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'xls' => 'application/vnd.ms-excel',
+            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'ppt' => 'application/vnd.ms-powerpoint',
+            'zip' => 'application/zip',
+            'rar' => 'application/vnd.rar',
+            default => null,
+        };
+    }
+
+    /**
+     * Hapus berkas fisik pada disk arsip terkonfigurasi (local / google).
+     */
+    public function delete(?string $path): bool
+    {
+        if (! $path) {
+            return false;
+        }
+
+        $disk = $this->disk();
+        if (! $disk->exists($path)) {
+            return false;
+        }
+
+        return (bool) $disk->delete($path);
     }
 
     public function displayName(?string $path, ?string $namaAsli = null): string

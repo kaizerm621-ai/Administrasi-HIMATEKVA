@@ -23,5 +23,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "docx-preview": "^0.4.1",
+        "xlsx": "^0.18.5"
     }
 }

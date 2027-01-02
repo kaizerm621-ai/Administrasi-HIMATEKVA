@@ -7,6 +7,8 @@ export default function ModalShell({
     subtitle,
     children,
     maxWidth = 'max-w-lg',
+    panelClassName = '',
+    bodyClassName = '',
 }) {
     useEffect(() => {
         if (!open) return undefined;
@@ -30,9 +32,9 @@ export default function ModalShell({
                 onClick={onClose}
             />
             <div
-                className={`relative w-full ${maxWidth} app-card p-6 shadow-[0_24px_60px_-24px_rgba(15,35,87,0.45)] motion-safe:animate-[modal-pop_150ms_ease-out]`}
+                className={`relative flex w-full ${maxWidth} flex-col overflow-hidden app-card p-6 shadow-[0_24px_60px_-24px_rgba(15,35,87,0.45)] max-h-[90vh] motion-safe:animate-[modal-pop_150ms_ease-out] ${panelClassName}`.trim()}
             >
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex shrink-0 items-start justify-between gap-4">
                     <div className="min-w-0">
                         <h3 className="text-base font-bold tracking-tight text-slate-900">
                             {title}
@@ -50,7 +52,11 @@ export default function ModalShell({
                         &times;
                     </button>
                 </div>
-                <div className="mt-4">{children}</div>
+                <div
+                    className={`mt-4 min-h-0 flex-1 ${bodyClassName || 'overflow-y-auto'}`.trim()}
+                >
+                    {children}
+                </div>
             </div>
         </div>
     );

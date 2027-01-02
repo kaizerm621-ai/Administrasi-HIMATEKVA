@@ -34,13 +34,18 @@ class AppServiceProvider extends ServiceProvider
                 $options['teamDriveId'] = $config['teamDriveId'];
             }
 
+            $folderId = $config['sharedFolderId'] ?? $config['folderId'] ?? $config['folder'] ?? null;
+            if (! empty($folderId)) {
+                $options['sharedFolderId'] = $folderId;
+            }
+
             $client = new Client;
             $client->setClientId($config['clientId'] ?? '');
             $client->setClientSecret($config['clientSecret'] ?? '');
             $client->refreshToken($config['refreshToken'] ?? '');
 
             $service = new Drive($client);
-            $adapter = new GoogleDriveAdapter($service, $config['folder'] ?? '/', $options);
+            $adapter = new GoogleDriveAdapter($service, '/', $options);
             $driver = new Filesystem($adapter);
 
             return new FilesystemAdapter($driver, $adapter);

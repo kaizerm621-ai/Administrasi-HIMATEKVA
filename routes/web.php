@@ -51,13 +51,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('arsip.download');
 
     Route::middleware('admin')->group(function () {
+        Route::delete('/arsip-digital/{source}/{id}', [ArchiveController::class, 'destroy'])
+            ->whereIn('source', ['letter', 'incoming-letter', 'document'])
+            ->name('arsip.destroy');
         Route::post('/persuratan/surat-masuk', [IncomingLetterController::class, 'store'])->name('persuratan.incoming.store');
+        Route::delete('/persuratan/surat-masuk/{incomingLetter}', [IncomingLetterController::class, 'destroy'])
+            ->name('persuratan.incoming.destroy');
+        Route::delete('/persuratan/letters/{letter}', [LetterController::class, 'destroy'])
+            ->name('persuratan.letters.destroy');
+        Route::delete('/persuratan/letters/{letter}/files/{file}', [LetterController::class, 'destroyFile'])
+            ->name('persuratan.letters.files.destroy');
         Route::patch('/persuratan/permintaan/{letterRequest}/status', [LetterRequestController::class, 'updateStatus'])
             ->name('persuratan.requests.update-status');
         Route::post('/persuratan/permintaan/{letterRequest}/jadikan-draf', [LetterRequestController::class, 'toLetter'])
             ->name('persuratan.requests.to-letter');
         Route::post('/persuratan/letters/{letter}/terbitkan-nomor', [LetterController::class, 'issueNumber'])
             ->name('persuratan.letters.issue-number');
+        Route::get('/persuratan/buat-surat', [LetterController::class, 'createInvitation'])
+            ->name('persuratan.letters.create-invitation');
+        Route::post('/persuratan/surat-undangan-otomatis', [LetterController::class, 'storeInvitation'])
+            ->name('persuratan.letters.invitation.store');
         Route::post('/persuratan/letters/{letter}/minta-revisi', [LetterController::class, 'requestRevision'])
             ->name('persuratan.letters.request-revision');
         Route::post('/persuratan/letters/{letter}/batalkan', [LetterController::class, 'cancel'])

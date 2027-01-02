@@ -54,4 +54,27 @@ class IncomingLetterController extends Controller
             'message' => 'Aksi berhasil disimpan & dicatat di riwayat surat.',
         ]);
     }
+
+    public function destroy(Request $request, IncomingLetter $incomingLetter): RedirectResponse
+    {
+        $filename = $this->files->displayName($incomingLetter->path);
+        $deletedFile = $this->files->delete($incomingLetter->path);
+
+        $this->files->log('Hapus Surat Masuk', 'incoming_letters', $incomingLetter->id, [
+            'berkas' => $filename,
+            'nomor_asal' => $incomingLetter->nomor_asal,
+            'perihal' => $incomingLetter->perihal,
+            'pengguna' => $request->user()?->name,
+            'file_terhapus' => $deletedFile,
+            'waktu' => now()->toISOString(),
+        ]);
+
+        $incomingLetter->delete();
+
+        return back()->with('success', [
+            'variant' => 'letter',
+            'title' => 'Surat Masuk Dihapus',
+            'message' => 'Surat masuk beserta berkas fisiknya berhasil dihapus.',
+        ]);
+    }
 }

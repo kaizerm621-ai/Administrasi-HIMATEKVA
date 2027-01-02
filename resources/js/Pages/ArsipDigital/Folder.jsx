@@ -1,3 +1,4 @@
+import DeleteConfirmModal from '@/Components/Modals/DeleteConfirmModal';
 import DocumentPreviewModal from '@/Components/Modals/DocumentPreviewModal';
 import UploadArchiveModal from '@/Components/Modals/UploadArchiveModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -71,6 +72,7 @@ export default function ArsipDigitalFolder({
     const [viewMode, setViewMode] = useState('list');
     const [showUploadModal, setShowUploadModal] = useState(false);
     const [previewItem, setPreviewItem] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
 
     useEffect(() => {
         setSearch(filters.q ?? '');
@@ -329,6 +331,21 @@ export default function ArsipDigitalFolder({
                                                             <Icon name="download" className="h-3.5 w-3.5" />
                                                             <span>Unduh</span>
                                                         </a>
+                                                        {isAdmin && item.delete_url && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setDeleteTarget({
+                                                                        delete_url: item.delete_url,
+                                                                        label: item.perihal,
+                                                                        sublabel: item.berkas || item.nomor,
+                                                                    })
+                                                                }
+                                                                className="inline-flex items-center rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
+                                                            >
+                                                                Hapus
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -378,6 +395,21 @@ export default function ArsipDigitalFolder({
                                                 <Icon name="download" className="h-3.5 w-3.5" />
                                                 <span>Unduh</span>
                                             </a>
+                                            {isAdmin && item.delete_url && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setDeleteTarget({
+                                                            delete_url: item.delete_url,
+                                                            label: item.perihal,
+                                                            sublabel: item.berkas || item.nomor,
+                                                        })
+                                                    }
+                                                    className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 );
@@ -426,6 +458,21 @@ export default function ArsipDigitalFolder({
                                         >
                                             Unduh
                                         </a>
+                                        {isAdmin && item.delete_url && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDeleteTarget({
+                                                        delete_url: item.delete_url,
+                                                        label: item.perihal,
+                                                        sublabel: item.berkas || item.nomor,
+                                                    })
+                                                }
+                                                className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
+                                            >
+                                                Hapus
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             );
@@ -477,6 +524,12 @@ export default function ArsipDigitalFolder({
                 open={Boolean(previewItem)}
                 onClose={() => setPreviewItem(null)}
                 item={previewItem}
+            />
+
+            <DeleteConfirmModal
+                open={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                target={deleteTarget}
             />
         </AuthenticatedLayout>
     );
