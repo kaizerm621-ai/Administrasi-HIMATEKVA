@@ -1,8 +1,9 @@
-import HeroParticles from '@/Components/HeroParticles';
 import HimatekvaLogo from '@/Components/HimatekvaLogo';
 import { Head, Link } from '@inertiajs/react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+
+const HeroParticles = lazy(() => import('@/Components/HeroParticles'));
 
 // ============================================================================
 // PENGATURAN WARNA HERO SECTION (Ubah seluruh skema warna Hero dari sini)
@@ -688,7 +689,9 @@ export default function Welcome({ auth }) {
                     className="relative scroll-mt-16 overflow-hidden text-white"
                 >
                     {/* tsParticles Interactive Background */}
-                    <HeroParticles />
+                    <Suspense fallback={null}>
+                        <HeroParticles />
+                    </Suspense>
 
                     {/* Interactive Cursor-Following Spotlight Gradient */}
                     <div

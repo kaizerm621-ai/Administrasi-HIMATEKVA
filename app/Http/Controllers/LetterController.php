@@ -128,7 +128,7 @@ class LetterController extends Controller
                     'periode' => $incoming->period?->nama,
                     'pencatat' => $incoming->recorder?->name,
                     'berkas' => basename($incoming->path),
-                    'has_file' => $this->files->exists($incoming->path),
+                    'has_file' => ! empty($incoming->path),
                     'preview_url' => route('arsip.preview', ['incoming-letter', $incoming->id]),
                     'download_url' => route('arsip.download', ['incoming-letter', $incoming->id]),
                     'delete_url' => route('persuratan.incoming.destroy', $incoming->id),
@@ -149,7 +149,7 @@ class LetterController extends Controller
                 'kode' => $template->category?->kode,
                 'kategori_nama' => $template->category?->nama,
                 'berkas' => basename($template->path),
-                'has_file' => $this->files->exists($template->path),
+                'has_file' => ! empty($template->path),
                 'download_url' => route('persuratan.templates.download', $template->id),
             ])
             ->values();
@@ -1195,7 +1195,7 @@ class LetterController extends Controller
                 'nama_asli' => $file->nama_asli ?: basename($file->path),
                 'ukuran' => $file->ukuran,
                 'hash' => $file->hash,
-                'has_file' => $this->files->exists($file->path),
+                'has_file' => ! empty($file->path),
                 'created_at' => $file->created_at?->toISOString(),
                 'download_url' => route('persuratan.letters.files.download', [$letter->id, $file->id]),
                 'preview_url' => route('persuratan.letters.files.preview', [$letter->id, $file->id]),

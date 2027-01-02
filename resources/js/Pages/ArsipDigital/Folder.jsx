@@ -240,10 +240,12 @@ export default function ArsipDigitalFolder({
                             type="button"
                             onClick={() => setViewMode('list')}
                             title="Tampilan tabel"
+                            aria-label="Tampilan tabel"
+                            aria-pressed={viewMode === 'list'}
                             className={`rounded-lg p-1.5 transition ${
                                 viewMode === 'list'
                                     ? 'app-tab-active text-blue-600'
-                                    : 'text-slate-400 hover:text-slate-700'
+                                    : 'text-slate-500 hover:text-slate-700'
                             }`}
                         >
                             <Icon name="list" className="h-4 w-4" />
@@ -252,10 +254,12 @@ export default function ArsipDigitalFolder({
                             type="button"
                             onClick={() => setViewMode('grid')}
                             title="Tampilan kartu"
+                            aria-label="Tampilan kartu"
+                            aria-pressed={viewMode === 'grid'}
                             className={`rounded-lg p-1.5 transition ${
                                 viewMode === 'grid'
                                     ? 'app-tab-active text-blue-600'
-                                    : 'text-slate-400 hover:text-slate-700'
+                                    : 'text-slate-500 hover:text-slate-700'
                             }`}
                         >
                             <Icon name="grid" className="h-4 w-4" />

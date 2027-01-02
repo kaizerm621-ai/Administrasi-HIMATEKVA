@@ -1,10 +1,11 @@
-import HeroParticles from '@/Components/HeroParticles';
 import HimatekvaLogo from '@/Components/HimatekvaLogo';
 import InputError from '@/Components/InputError';
 import InstallPwaBanner from '@/Components/InstallPwaBanner';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+
+const HeroParticles = lazy(() => import('@/Components/HeroParticles'));
 
 const AGENDA_PILLS = [
     { code: 'A', name: 'Internal' },
@@ -188,7 +189,9 @@ export default function Login({ status, canResetPassword }) {
                 `}</style>
 
                 {/* Interactive tsParticles Background */}
-                <HeroParticles />
+                <Suspense fallback={null}>
+                    <HeroParticles />
+                </Suspense>
 
                 {/* Light Ambient Glows */}
                 <div

@@ -10,4 +10,14 @@ export default defineConfig({
         }),
         react(),
     ],
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    'react-vendor': ['react', 'react-dom', '@inertiajs/react'],
+                    'motion-vendor': ['framer-motion'],
+                },
+            },
+        },
+    },
 });

@@ -608,10 +608,12 @@ export default function ArsipDigital({
                             type="button"
                             onClick={() => setViewMode('list')}
                             title="Tampilan tabel"
+                            aria-label="Tampilan tabel"
+                            aria-pressed={viewMode === 'list'}
                             className={`rounded-lg p-1.5 transition ${
                                 viewMode === 'list'
                                     ? 'app-tab-active text-blue-600'
-                                    : 'text-slate-400 hover:text-slate-700'
+                                    : 'text-slate-500 hover:text-slate-700'
                             }`}
                         >
                             <Icon name="list" className="h-4 w-4" />
@@ -620,10 +622,12 @@ export default function ArsipDigital({
                             type="button"
                             onClick={() => setViewMode('grid')}
                             title="Tampilan kartu"
+                            aria-label="Tampilan kartu"
+                            aria-pressed={viewMode === 'grid'}
                             className={`rounded-lg p-1.5 transition ${
                                 viewMode === 'grid'
                                     ? 'app-tab-active text-blue-600'
-                                    : 'text-slate-400 hover:text-slate-700'
+                                    : 'text-slate-500 hover:text-slate-700'
                             }`}
                         >
                             <Icon name="grid" className="h-4 w-4" />
@@ -634,11 +638,11 @@ export default function ArsipDigital({
                 {/* List View */}
                 {items.length === 0 ? (
                     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-50 text-slate-500">
                             <Icon name="archive" className="h-5 w-5" />
                         </div>
                         <p className="mt-3 text-xs font-bold text-slate-700">Belum ada arsip ditemukan</p>
-                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-400">
+                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
                             {pagination.total === 0
                                 ? 'Belum ada dokumen pada tabel arsip. Unggah dokumen baru untuk mulai mengisi repositori.'
                                 : 'Tidak ada berkas yang cocok dengan filter yang dipilih.'}
@@ -997,7 +1001,7 @@ export default function ArsipDigital({
                     </p>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-slate-500">
                             {pagination.total
                                 ? `Menampilkan ${pagination.from ?? 1}–${pagination.to ?? pagination.total} dari ${pagination.total}`
                                 : '0 arsip'}

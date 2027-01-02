@@ -19,6 +19,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
+    /** @var array<string, ?Assignment> */
+    protected array $memoizedAssignments = [];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -73,16 +76,21 @@ class User extends Authenticatable
      */
     public function activeAssignment(?Period $period = null): ?Assignment
     {
+        $cacheKey = $period ? 'p_'.$period->id : 'active';
+        if (array_key_exists($cacheKey, $this->memoizedAssignments)) {
+            return $this->memoizedAssignments[$cacheKey];
+        }
+
         $activePeriod = $period ?? Period::where('status', 'aktif')->first();
 
         if ($activePeriod) {
-            return $this->assignments()
+            return $this->memoizedAssignments[$cacheKey] = $this->assignments()
                 ->with('unit')
                 ->where('period_id', $activePeriod->id)
                 ->first();
         }
 
-        return $this->assignments()
+        return $this->memoizedAssignments[$cacheKey] = $this->assignments()
             ->with('unit')
             ->latest('id')
             ->first();

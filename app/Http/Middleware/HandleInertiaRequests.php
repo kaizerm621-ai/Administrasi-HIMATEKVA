@@ -32,9 +32,9 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        $activePeriod = Period::where('status', 'aktif')->first();
+        $activePeriod = $user ? Period::where('status', 'aktif')->first() : null;
         $assignment = $user ? $user->activeAssignment($activePeriod) : null;
-        $pendingSuratCount = $activePeriod
+        $pendingSuratCount = ($user && $activePeriod)
             ? Letter::where('period_id', $activePeriod->id)->where('status', 'Diajukan')->count()
             : 0;
 

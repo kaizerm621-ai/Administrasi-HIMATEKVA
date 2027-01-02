@@ -512,7 +512,7 @@ class ArchiveController extends Controller
     private function archiveItems(): Collection
     {
         $letters = Letter::query()
-            ->with(['category', 'period', 'files'])
+            ->with(['category', 'period', 'files', 'request'])
             ->where('status', '!=', 'Dibatalkan')
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
@@ -559,7 +559,7 @@ class ArchiveController extends Controller
                 'berkas_ext' => $file?->path ? strtoupper(pathinfo($file->path, PATHINFO_EXTENSION)) : 'PDF',
                 'berkas_ukuran' => $file?->ukuran,
                 'hash' => $file?->hash,
-                'has_file' => $file ? $this->files->exists($file->path) : false,
+                'has_file' => ! empty($file?->path),
                 'owner_id' => $letter->creator_id,
                 'unit_id' => $letter->request?->unit_id,
                 'detail_url' => route('persuratan.index', ['letter' => $letter->id]),
@@ -589,9 +589,9 @@ class ArchiveController extends Controller
                 'tanggal' => $incoming->tanggal_terima?->toDateString(),
                 'berkas' => $this->files->displayName($incoming->path),
                 'berkas_ext' => $incoming->path ? strtoupper(pathinfo($incoming->path, PATHINFO_EXTENSION)) : 'PDF',
-                'berkas_ukuran' => $this->files->size($incoming->path),
+                'berkas_ukuran' => null,
                 'hash' => $incoming->hash,
-                'has_file' => $this->files->exists($incoming->path),
+                'has_file' => ! empty($incoming->path),
                 'owner_id' => $incoming->recorder_id,
                 'unit_id' => null,
                 'detail_url' => null,
@@ -623,9 +623,9 @@ class ArchiveController extends Controller
                 'tanggal' => $document->created_at?->toDateString(),
                 'berkas' => $this->files->displayName($document->path),
                 'berkas_ext' => $document->path ? strtoupper(pathinfo($document->path, PATHINFO_EXTENSION)) : 'PDF',
-                'berkas_ukuran' => $this->files->size($document->path),
+                'berkas_ukuran' => null,
                 'hash' => $document->hash,
-                'has_file' => $this->files->exists($document->path),
+                'has_file' => ! empty($document->path),
                 'owner_id' => $document->uploader_id,
                 'unit_id' => null,
                 'detail_url' => null,
