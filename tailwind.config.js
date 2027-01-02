@@ -17,6 +17,7 @@ export default {
                 mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
                 display: ['"Space Grotesk"', '"Inter"', ...defaultTheme.fontFamily.sans],
                 editorial: ['"Plus Jakarta Sans"', '"Inter"', ...defaultTheme.fontFamily.sans],
+                'serif-accent': ['"Instrument Serif"', 'Georgia', 'serif'],
             },
         },
     },

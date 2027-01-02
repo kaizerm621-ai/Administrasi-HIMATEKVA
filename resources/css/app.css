@@ -73,7 +73,7 @@ select {
 
 @layer components {
     .app-card {
-        @apply rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300;
+        @apply rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
     }
 
     .app-card-pad {
@@ -97,7 +97,7 @@ select {
     }
 
     .app-ledger-cell {
-        @apply flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer;
+        @apply flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
     }
 
     .app-ledger-label {
@@ -129,11 +129,11 @@ select {
     }
 
     .app-btn-primary {
-        @apply inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#2563EB] px-4 text-xs font-bold text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,0.6)] motion-safe:transition-all motion-safe:duration-150 motion-safe:ease-out hover:bg-[#1D4ED8] motion-safe:hover:-translate-y-0.5 hover:shadow-sm motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#2563EB] px-4 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(37,99,235,0.6)] transition-colors duration-150 ease-out hover:bg-[#1D4ED8] motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .app-btn-secondary {
-        @apply inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-[0_8px_18px_-14px_rgba(15,35,87,0.4)] motion-safe:transition-all motion-safe:duration-150 motion-safe:ease-out hover:border-slate-300 hover:bg-slate-50 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-[0_2px_6px_-4px_rgba(15,35,87,0.2)] transition-colors duration-150 ease-out hover:border-slate-300 hover:bg-slate-50 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .app-btn-ghost {

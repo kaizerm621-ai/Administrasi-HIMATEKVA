@@ -1,21 +1,16 @@
+import HeroParticles from '@/Components/HeroParticles';
 import HimatekvaLogo from '@/Components/HimatekvaLogo';
 import InputError from '@/Components/InputError';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { motion } from 'framer-motion';
 import { useState } from 'react';
 
-const LETTER_CATEGORIES = [
-    { code: 'A', name: 'Internal', detail: 'Surat internal himpunan' },
-    { code: 'B', name: 'Eksternal', detail: 'Surat ke pihak luar' },
-    { code: 'C', name: 'Tugas / Mandat', detail: 'Penugasan pengurus' },
-    { code: 'D', name: 'Sertifikat', detail: 'Piagam & sertifikat' },
-    { code: 'E', name: 'Keputusan / SK', detail: 'Surat keputusan resmi' },
-];
-
-const WORKFLOW_STEPS = [
-    'Pengajuan',
-    'Pemeriksaan',
-    'Penerbitan Nomor',
-    'Arsip Digital',
+const AGENDA_PILLS = [
+    { code: 'A', name: 'Internal' },
+    { code: 'B', name: 'Eksternal' },
+    { code: 'C', name: 'Tugas' },
+    { code: 'D', name: 'Sertifikat' },
+    { code: 'E', name: 'SK' },
 ];
 
 function EyeIcon({ hidden }) {
@@ -42,21 +37,6 @@ function EyeIcon({ hidden }) {
     );
 }
 
-function ChevronRightIcon() {
-    return (
-        <svg
-            className="h-3 w-3 shrink-0 text-slate-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2.2}
-            aria-hidden="true"
-        >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-    );
-}
-
 export default function Login({ status, canResetPassword }) {
     const { activePeriod } = usePage().props;
     const [showPassword, setShowPassword] = useState(false);
@@ -76,181 +56,210 @@ export default function Login({ status, canResetPassword }) {
 
     const periodLabel = activePeriod?.nama
         ? activePeriod.nama.replace('/', '–')
-        : null;
+        : '2026–2027';
+
+    const hasError = Boolean(errors.email || errors.password);
 
     return (
-        <div className="flex min-h-screen flex-col bg-white lg:flex-row">
+        <div className="flex min-h-screen flex-col bg-[#F8FAFC] font-editorial text-slate-900 lg:flex-row">
             <Head title="Login - HIMATEKVA" />
 
-            {/* Identity panel — shown below the form on mobile */}
-            <aside className="relative order-2 flex w-full flex-col justify-between overflow-hidden border-t border-slate-200/80 bg-white px-6 py-10 sm:px-12 sm:py-12 lg:order-1 lg:w-[48%] lg:border-r lg:border-t-0 lg:px-14 lg:py-10 xl:px-20">
+            {/* Left Editorial Identity Panel — shown below form on mobile */}
+            <aside className="relative order-2 flex w-full flex-col justify-between overflow-hidden border-t border-slate-200/80 bg-white px-6 py-10 sm:px-12 sm:py-12 lg:order-1 lg:w-[46%] lg:border-r lg:border-t-0 lg:px-14 lg:py-12 xl:px-16">
+                {/* Soft subtle architectural tint */}
                 <div
-                    className="pointer-events-none absolute inset-0 opacity-[0.45]"
-                    style={{
-                        backgroundImage:
-                            'linear-gradient(to right, #F1F5F9 1px, transparent 1px), linear-gradient(to bottom, #F1F5F9 1px, transparent 1px)',
-                        backgroundSize: '32px 32px',
-                    }}
                     aria-hidden="true"
+                    className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-blue-50/80 blur-3xl"
                 />
 
+                {/* Top Brand */}
                 <div className="relative flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center">
-                            <HimatekvaLogo className="h-11 w-11" />
-                        </span>
-                        <div className="min-w-0">
-                            <div className="text-[17px] font-extrabold tracking-[-0.025em] text-slate-900">
+                    <Link
+                        href="/"
+                        className="group flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                    >
+                        <HimatekvaLogo className="h-11 w-11 shrink-0" />
+                        <div>
+                            <div className="font-display text-base font-bold tracking-[-0.02em] text-slate-900 transition-colors group-hover:text-[#2563EB]">
                                 HIMATEKVA
                             </div>
                             <div className="text-xs font-medium text-slate-600">
                                 FKIP Univ. Sulawesi Barat
                             </div>
                         </div>
-                    </div>
+                    </Link>
 
-                    {periodLabel && (
-                        <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs tabular-nums">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            Periode {periodLabel}
-                        </span>
-                    )}
+                    <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm tabular-nums">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Periode {periodLabel}
+                    </span>
                 </div>
 
-                <div className="relative mt-10 lg:mt-6">
-                    <h2 className="max-w-[480px] text-3xl font-extrabold leading-[1.12] tracking-[-0.035em] text-slate-900 sm:text-[40px]">
-                        Administrasi persuratan &amp; arsip terpadu
+                {/* Middle Editorial Showcase */}
+                <div className="relative my-10 lg:my-8">
+                    <h2 className="max-w-md font-display text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-slate-900 sm:text-[40px]">
+                        Administrasi Persuratan &amp;{' '}
+                        <span className="font-serif-accent text-[1.12em] font-normal italic tracking-normal text-[#2563EB]">
+                            Arsip Terpadu
+                        </span>
                     </h2>
-                    <p className="mt-4 max-w-[460px] text-base leading-relaxed text-slate-600">
-                        Satu jalur resmi dari pengajuan hingga arsip digital, dengan
-                        penomoran otomatis dan jejak audit pada setiap berkas.
+                    <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
+                        Satu jalur resmi dari pengajuan hingga pengarsipan digital, dengan penomoran otomatis dan jejak audit pada setiap berkas.
                     </p>
 
-                    {/* Bukti fakta sistem */}
-                    <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 shadow-2xs sm:grid-cols-3">
-                        <div className="bg-white px-4 py-3">
-                            <p className="text-xs font-extrabold tracking-[0.1em] text-slate-600">
-                                PERIODE AKTIF
-                            </p>
-                            <p className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 tabular-nums">
-                                {periodLabel ?? '—'}
-                            </p>
-                        </div>
-                        <div className="bg-white px-4 py-3">
-                            <p className="text-xs font-extrabold tracking-[0.1em] text-slate-600">
-                                KODE AGENDA
-                            </p>
-                            <p className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 tabular-nums">
-                                5 <span className="text-xs font-semibold text-slate-600">A–E</span>
-                            </p>
-                        </div>
-                        <div className="col-span-2 bg-white px-4 py-3 sm:col-span-1">
-                            <p className="text-xs font-extrabold tracking-[0.1em] text-slate-600">
-                                JEJAK AUDIT
-                            </p>
-                            <p className="mt-1 inline-flex items-center gap-1.5 text-lg font-extrabold tracking-tight text-emerald-700">
-                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                                Aktif
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Buku agenda kategori A–E */}
-                    <div className="mt-8 overflow-hidden app-card shadow-[0_20px_44px_-26px_rgba(15,35,87,0.4)]">
-                        <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-3">
-                            <span className="text-xs font-extrabold tracking-[0.1em] text-slate-700">
-                                KATEGORI AGENDA SURAT
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                Nomor tidak dipakai ulang
-                            </span>
-                        </div>
-
-                        <ul className="divide-y divide-slate-100">
-                            {LETTER_CATEGORIES.map((category) => (
-                                <li
-                                    key={category.code}
-                                    className="flex items-center gap-3.5 px-4 py-2.5"
-                                >
-                                    <span
-                                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${
-                                            category.code === 'A'
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-slate-100 text-slate-700'
-                                        }`}
-                                    >
-                                        {category.code}
-                                    </span>
-                                    <span className="w-[132px] shrink-0 text-xs font-bold text-slate-900 sm:w-[150px]">
-                                        {category.name}
-                                    </span>
-                                    <span className="min-w-0 flex-1 truncate text-xs text-slate-600">
-                                        {category.detail}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    {/* Alur persuratan */}
-                    <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2">
-                        {WORKFLOW_STEPS.map((step, index) => (
-                            <div key={step} className="flex items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs">
-                                    <span className="text-xs font-extrabold text-blue-600 tabular-nums">
-                                        {index + 1}
-                                    </span>
-                                    {step}
-                                </span>
-                                {index < WORKFLOW_STEPS.length - 1 && (
-                                    <ChevronRightIcon />
-                                )}
+                    {/* 3 Quick Real Facts */}
+                    <div className="mt-7 grid grid-cols-3 gap-3">
+                        <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-3.5 py-3">
+                            <div className="font-display text-lg font-bold text-slate-900 tabular-nums">
+                                46
                             </div>
-                        ))}
+                            <div className="text-xs text-slate-600">Pengurus</div>
+                        </div>
+                        <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-3.5 py-3">
+                            <div className="font-display text-lg font-bold text-[#2563EB] tabular-nums">
+                                7 Bidang
+                            </div>
+                            <div className="text-xs text-slate-600">Unit Kerja</div>
+                        </div>
+                        <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-3.5 py-3">
+                            <div className="font-display text-lg font-bold text-slate-900 tabular-nums">
+                                11 MPK
+                            </div>
+                            <div className="text-xs text-slate-600">Pengawas</div>
+                        </div>
+                    </div>
+
+                    {/* Dark Navy Contrast Sample Card */}
+                    <div className="mt-5 overflow-hidden rounded-2xl bg-gradient-to-br from-[#07122E] via-[#0B1D4A] to-[#112A6B] p-5 text-white shadow-[0_20px_48px_-24px_rgba(10,22,51,0.45)]">
+                        <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                            <span className="font-display text-xs font-bold tracking-wide text-slate-200">
+                                Penomoran Agenda Resmi
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                Terverifikasi
+                            </span>
+                        </div>
+
+                        <div className="mt-3.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 font-mono text-xs font-medium text-blue-300">
+                            A.046/PELANTIKAN/HIMATEKVA/FKIP-UNSULBAR/X/2026
+                        </div>
+
+                        <div className="mt-3.5 flex flex-wrap gap-1.5">
+                            {AGENDA_PILLS.map((item) => (
+                                <span
+                                    key={item.code}
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-slate-200"
+                                >
+                                    <span className="font-mono font-bold text-amber-300">{item.code}</span>
+                                    <span>{item.name}</span>
+                                </span>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
-                <p className="relative mt-8 text-xs font-medium text-slate-400 tabular-nums">
-                    &copy; {periodLabel ? `${periodLabel} ` : ''}HIMATEKVA ·
-                    Sistem Administrasi Persuratan &amp; Arsip
-                </p>
+                {/* Footer */}
+                <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-500">
+                    <p className="font-mono text-[11px] text-slate-500">
+                        SK: 169/UN55.F8/HK.03.01/2026
+                    </p>
+                    <Link
+                        href="/"
+                        className="font-semibold text-slate-700 transition-colors hover:text-[#2563EB]"
+                    >
+                        &larr; Kembali ke Beranda
+                    </Link>
+                </div>
             </aside>
 
-            {/* Authentication panel — leads on mobile */}
-            <main className="order-1 flex w-full flex-col justify-center bg-[#0F2357] px-6 py-10 text-white sm:px-12 sm:py-14 lg:order-2 lg:w-[52%] lg:px-16 xl:px-24">
-                <div className="login-rise mx-auto w-full max-w-[420px]">
-                    <div className="mb-10 flex items-center gap-3 lg:hidden">
-                        <span className="flex h-10 w-10 items-center justify-center">
-                            <HimatekvaLogo className="h-full w-full" />
-                        </span>
-                        <div>
-                            <div className="text-sm font-extrabold tracking-[-0.02em] text-white">
-                                HIMATEKVA
-                            </div>
-                            <div className="text-xs font-medium text-slate-300">
-                                FKIP Univ. Sulawesi Barat
+            {/* Right Authentication Panel — leads on mobile */}
+            <main className="relative order-1 flex w-full flex-col justify-center overflow-hidden bg-[#0B1221] px-5 py-12 text-white sm:px-12 sm:py-16 lg:order-2 lg:w-[54%] lg:px-14 xl:px-20">
+                <style>{`
+                    @keyframes login-glow-drift {
+                        0% { transform: translate3d(0, 0, 0) scale(1); }
+                        100% { transform: translate3d(20px, -16px, 0) scale(1.06); }
+                    }
+                    @media (prefers-reduced-motion: no-preference) {
+                        .login-ambient-1 { animation: login-glow-drift 15s ease-in-out infinite alternate; }
+                        .login-ambient-2 { animation: login-glow-drift 19s ease-in-out infinite alternate-reverse; }
+                    }
+                `}</style>
+
+                {/* Interactive tsParticles Background */}
+                <HeroParticles />
+
+                {/* Light Ambient Glows */}
+                <div
+                    aria-hidden="true"
+                    className="login-ambient-1 pointer-events-none absolute -right-24 -top-24 z-[1] h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"
+                />
+                <div
+                    aria-hidden="true"
+                    className="login-ambient-2 pointer-events-none absolute -bottom-24 -left-16 z-[1] h-80 w-80 rounded-full bg-amber-400/10 blur-3xl"
+                />
+
+                {/* Framed Login Card */}
+                <motion.div
+                    initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    className="relative z-10 mx-auto w-full max-w-[440px] rounded-2xl border border-white/15 border-t-white/25 bg-[#0C1D46]/85 p-6 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.75)] backdrop-blur-md sm:p-9"
+                >
+                    {/* Mobile Brand Header */}
+                    <div className="mb-7 flex items-center justify-between border-b border-white/10 pb-5 lg:hidden">
+                        <div className="flex items-center gap-3">
+                            <HimatekvaLogo className="h-9 w-9 shrink-0" />
+                            <div>
+                                <div className="font-display text-sm font-bold text-white">
+                                    HIMATEKVA
+                                </div>
+                                <div className="text-xs text-slate-300">
+                                    FKIP Univ. Sulawesi Barat
+                                </div>
                             </div>
                         </div>
+                        <Link
+                            href="/"
+                            className="text-xs font-semibold text-blue-300 hover:text-white"
+                        >
+                            Beranda
+                        </Link>
                     </div>
 
-                    <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.03em] text-white">
-                        Login
+                    <h1 className="font-display text-2xl font-bold tracking-[-0.025em] text-white sm:text-[30px]">
+                        Masuk ke{' '}
+                        <span className="font-serif-accent text-[1.12em] font-normal italic tracking-normal text-amber-300">
+                            Portal
+                        </span>
                     </h1>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                        Masuk menggunakan akun pengurus aktif.
+                    <p className="mt-1.5 text-sm text-slate-300">
+                        Gunakan akun pengurus aktif HIMATEKVA periode {periodLabel}.
                     </p>
 
                     {status && (
                         <div
                             role="status"
-                            className="mt-6 rounded-[10px] border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
+                            className="mt-5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-200"
                         >
                             {status}
                         </div>
                     )}
 
-                    <form onSubmit={submit} className="mt-9 space-y-6" noValidate>
+                    {hasError && (
+                        <motion.div
+                            key={`alert-${errors.email ?? ''}-${errors.password ?? ''}`}
+                            initial={{ x: 0 }}
+                            animate={{ x: [0, -6, 6, -4, 4, 0] }}
+                            transition={{ duration: 0.3, ease: 'easeOut' }}
+                            role="alert"
+                            className="mt-5 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200"
+                        >
+                            Periksa kembali email atau kata sandi Anda.
+                        </motion.div>
+                    )}
+
+                    <form onSubmit={submit} className="mt-7 space-y-5" noValidate>
                         <div>
                             <label
                                 htmlFor="email"
@@ -258,31 +267,72 @@ export default function Login({ status, canResetPassword }) {
                             >
                                 Email Pengurus
                             </label>
-                            <input
-                                id="email"
-                                type="email"
-                                name="email"
-                                value={data.email}
-                                autoComplete="username"
-                                autoFocus
-                                placeholder="sekum@himatekva.org"
-                                onChange={(e) => setData('email', e.target.value)}
-                                className="mt-2 block h-12 w-full rounded-[10px] border border-white/15 bg-[#09173D] px-4 text-sm text-white caret-blue-300 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/35"
-                            />
-                            <InputError
-                                message={errors.email}
-                                className="mt-2 text-rose-300"
-                            />
+                            <div className="relative mt-2">
+                                <svg
+                                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                >
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                                <input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    value={data.email}
+                                    autoComplete="username"
+                                    autoFocus
+                                    placeholder="sekum@himatekva.org"
+                                    onChange={(e) => setData('email', e.target.value)}
+                                    className="block h-12 w-full rounded-xl border border-white/15 bg-[#07122E]/90 pl-10 pr-4 text-sm text-white caret-blue-300 placeholder:text-slate-400 transition-all duration-150 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/35"
+                                />
+                            </div>
+                            {errors.email && (
+                                <motion.div
+                                    key={`err-email-${errors.email}`}
+                                    initial={{ x: 0 }}
+                                    animate={{ x: [0, -6, 6, -4, 4, 0] }}
+                                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                                >
+                                    <InputError
+                                        message={errors.email}
+                                        className="mt-2 text-rose-300"
+                                    />
+                                </motion.div>
+                            )}
                         </div>
 
                         <div>
-                            <label
-                                htmlFor="password"
-                                className="block text-xs font-semibold text-slate-200"
-                            >
-                                Kata Sandi
-                            </label>
+                            <div className="flex items-center justify-between gap-2">
+                                <label
+                                    htmlFor="password"
+                                    className="block text-xs font-semibold text-slate-200"
+                                >
+                                    Kata Sandi
+                                </label>
+                                {canResetPassword && (
+                                    <Link
+                                        href={route('password.request')}
+                                        className="text-xs font-semibold text-blue-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                                    >
+                                        Lupa kata sandi?
+                                    </Link>
+                                )}
+                            </div>
                             <div className="relative mt-2">
+                                <svg
+                                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                >
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
                                 <input
                                     id="password"
                                     type={showPassword ? 'text' : 'password'}
@@ -290,48 +340,47 @@ export default function Login({ status, canResetPassword }) {
                                     value={data.password}
                                     autoComplete="current-password"
                                     placeholder="Masukkan kata sandi"
-                                    onChange={(e) =>
-                                        setData('password', e.target.value)
-                                    }
-                                    className="block h-12 w-full rounded-[10px] border border-white/15 bg-[#09173D] pl-4 pr-12 text-sm text-white caret-blue-300 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/35"
+                                    onChange={(e) => setData('password', e.target.value)}
+                                    className="block h-12 w-full rounded-xl border border-white/15 bg-[#07122E]/90 pl-10 pr-12 text-sm text-white caret-blue-300 placeholder:text-slate-400 transition-all duration-150 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/35"
                                 />
-                                <button
+                                <motion.button
                                     type="button"
-                                    onClick={() =>
-                                        setShowPassword((prev) => !prev)
-                                    }
+                                    whileHover={{ scale: 1.06 }}
+                                    whileTap={{ scale: 0.88 }}
+                                    transition={{ duration: 0.12 }}
+                                    onClick={() => setShowPassword((prev) => !prev)}
                                     aria-label={
                                         showPassword
                                             ? 'Sembunyikan kata sandi'
                                             : 'Tampilkan kata sandi'
                                     }
                                     aria-pressed={showPassword}
-                                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[10px] text-slate-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400"
+                                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400"
                                 >
                                     <EyeIcon hidden={!showPassword} />
-                                </button>
+                                </motion.button>
                             </div>
-                            <InputError
-                                message={errors.password}
-                                className="mt-2 text-rose-300"
-                            />
+                            {errors.password && (
+                                <motion.div
+                                    key={`err-pw-${errors.password}`}
+                                    initial={{ x: 0 }}
+                                    animate={{ x: [0, -6, 6, -4, 4, 0] }}
+                                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                                >
+                                    <InputError
+                                        message={errors.password}
+                                        className="mt-2 text-rose-300"
+                                    />
+                                </motion.div>
+                            )}
                         </div>
 
-                        {canResetPassword && (
-                            <div className="flex justify-end">
-                                <Link
-                                    href={route('password.request')}
-                                    className="text-xs font-semibold text-blue-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F2357]"
-                                >
-                                    Lupa kata sandi?
-                                </Link>
-                            </div>
-                        )}
-
-                        <button
+                        <motion.button
                             type="submit"
                             disabled={processing}
-                            className="group flex h-[50px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#2563EB] px-4 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(37,99,235,0.65)] transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F2357] disabled:cursor-not-allowed disabled:opacity-60"
+                            whileTap={{ scale: 0.98 }}
+                            transition={{ duration: 0.12 }}
+                            className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(37,99,235,0.75)] transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0C1D46] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {processing ? (
                                 <>
@@ -361,7 +410,7 @@ export default function Login({ status, canResetPassword }) {
                                 <>
                                     <span>Masuk ke Sistem</span>
                                     <svg
-                                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                                        className="h-4 w-4 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1"
                                         fill="none"
                                         viewBox="0 0 24 24"
                                         stroke="currentColor"
@@ -376,13 +425,13 @@ export default function Login({ status, canResetPassword }) {
                                     </svg>
                                 </>
                             )}
-                        </button>
+                        </motion.button>
                     </form>
 
-                    <p className="mt-9 border-t border-white/15 pt-5 text-center text-xs leading-relaxed text-slate-300">
+                    <p className="mt-7 border-t border-white/10 pt-5 text-center text-xs leading-relaxed text-slate-300">
                         Ada kendala login? Hubungi Admin HIMATEKVA
                     </p>
-                </div>
+                </motion.div>
             </main>
         </div>
     );

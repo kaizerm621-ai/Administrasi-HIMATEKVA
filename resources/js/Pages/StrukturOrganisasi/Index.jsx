@@ -1,7 +1,27 @@
+import CopyButton from '@/Components/CopyButton';
 import ModalShell from '@/Components/Modals/ModalShell';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
+
+const STAGGER_CONTAINER = {
+    hidden: {},
+    visible: {
+        transition: { staggerChildren: 0.05 },
+    },
+};
+
+const STAGGER_ITEM = {
+    hidden: { opacity: 0, y: 10 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] },
+    },
+};
+
+const VIEWPORT_OPTS = { once: true, amount: 0.15 };
 
 const KATEGORI_OPTIONS = [
     { value: 'Pembina', label: 'Pimpinan & Pembina' },
@@ -64,6 +84,11 @@ export default function StrukturOrganisasiIndex({
     const [editingMember, setEditingMember] = useState(null);
     const [deletingMember, setDeletingMember] = useState(null);
     const [deletingBusy, setDeletingBusy] = useState(false);
+    const [collapsedBidang, setCollapsedBidang] = useState({});
+
+    const toggleBidang = (divisi) => {
+        setCollapsedBidang((prev) => ({ ...prev, [divisi]: !prev[divisi] }));
+    };
 
     const form = useForm({
         kategori: 'Bidang',
@@ -204,6 +229,7 @@ export default function StrukturOrganisasiIndex({
                                 <span className="font-mono font-semibold text-[#2563EB]">
                                     {skInfo.nomor_sk}
                                 </span>
+                                <CopyButton text={skInfo.nomor_sk} label="Salin nomor SK" className="print:hidden" />
                             </span>
                             <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700">
                                 <span className="text-slate-500">Masa Bakti:</span>
@@ -302,16 +328,23 @@ export default function StrukturOrganisasiIndex({
                             aria-hidden="true"
                             className="pointer-events-none hidden lg:block absolute inset-x-[12.5%] -top-3 h-3 border-x border-t border-slate-200 rounded-t-lg"
                         />
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <motion.div
+                            initial="hidden"
+                            whileInView="visible"
+                            viewport={VIEWPORT_OPTS}
+                            variants={STAGGER_CONTAINER}
+                            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                        >
                             {bph.map((item) => {
                                 const isKetua = item.jabatan.toLowerCase().includes('ketua umum');
                                 return (
-                                    <div
+                                    <motion.div
                                         key={item.id}
-                                        className={`group flex items-start justify-between gap-2 rounded-xl border p-4 shadow-[0_12px_28px_-18px_rgba(15,35,87,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+                                        variants={STAGGER_ITEM}
+                                        className={`group flex items-start justify-between gap-2 rounded-xl border p-4 shadow-[0_12px_28px_-18px_rgba(15,35,87,0.22)] transition-colors duration-150 ${
                                             isKetua
                                                 ? 'border-blue-200 bg-[#EFF6FF]/70'
-                                                : 'border-slate-200/90 bg-white hover:border-slate-300'
+                                                : 'border-slate-200/90 bg-white'
                                         }`}
                                     >
                                         <div className="min-w-0">
@@ -334,10 +367,10 @@ export default function StrukturOrganisasiIndex({
                                             onEdit={openEditModal}
                                             onDelete={setDeletingMember}
                                         />
-                                    </div>
+                                    </motion.div>
                                 );
                             })}
-                        </div>
+                        </motion.div>
                     </div>
                 </section>
 
@@ -357,20 +390,47 @@ export default function StrukturOrganisasiIndex({
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {bidangGroups.map((group) => (
-                            <div
+                    <motion.div
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={VIEWPORT_OPTS}
+                        variants={STAGGER_CONTAINER}
+                        className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+                    >
+                        {bidangGroups.map((group) => {
+                            const isOpen = !collapsedBidang[group.divisi];
+                            return (
+                            <motion.div
                                 key={group.divisi}
-                                className="flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:border-slate-300 hover:shadow-sm"
+                                variants={STAGGER_ITEM}
+                                className="flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
                             >
-                                <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+                                <button
+                                    type="button"
+                                    onClick={() => toggleBidang(group.divisi)}
+                                    aria-expanded={isOpen}
+                                    className="flex w-full items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/40"
+                                >
                                     <h3 className="text-sm font-bold text-slate-900">
                                         {group.divisi}
                                     </h3>
-                                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
-                                        {group.total} org
-                                    </span>
-                                </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
+                                            {group.total} org
+                                        </span>
+                                        <motion.svg
+                                            animate={{ rotate: isOpen ? 180 : 0 }}
+                                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                                            className="h-4 w-4 text-slate-400 print:hidden"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                            strokeWidth={2}
+                                        >
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                        </motion.svg>
+                                    </div>
+                                </button>
 
                                 {group.koordinator && (
                                     <div className="group flex items-center justify-between gap-2 border-b border-slate-100 bg-[#EFF6FF]/60 px-5 py-3">
@@ -391,34 +451,45 @@ export default function StrukturOrganisasiIndex({
                                     </div>
                                 )}
 
-                                <ul className="divide-y divide-slate-100 px-5 py-1.5">
-                                    {group.anggota.map((anggota) => (
-                                        <li
-                                            key={anggota.id}
-                                            className="group flex items-center justify-between gap-2 py-2.5 text-sm text-slate-700"
+                                <AnimatePresence initial={false}>
+                                    {isOpen && (
+                                        <motion.ul
+                                            initial={{ height: 0, opacity: 0 }}
+                                            animate={{ height: 'auto', opacity: 1 }}
+                                            exit={{ height: 0, opacity: 0 }}
+                                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                            className="divide-y divide-slate-100 overflow-hidden px-5 py-1.5"
                                         >
-                                            <div className="min-w-0">
-                                                <span className="font-medium text-slate-800">
-                                                    {anggota.nama}
-                                                </span>
-                                                {anggota.jabatan !== 'Anggota' && (
-                                                    <span className="ml-2 text-xs text-slate-500">
-                                                        ({anggota.jabatan})
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <MemberActions
-                                                member={anggota}
-                                                canManage={canManage}
-                                                onEdit={openEditModal}
-                                                onDelete={setDeletingMember}
-                                            />
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ))}
-                    </div>
+                                            {group.anggota.map((anggota) => (
+                                                <li
+                                                    key={anggota.id}
+                                                    className="group flex items-center justify-between gap-2 py-2.5 text-sm text-slate-700"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <span className="font-medium text-slate-800">
+                                                            {anggota.nama}
+                                                        </span>
+                                                        {anggota.jabatan !== 'Anggota' && (
+                                                            <span className="ml-2 text-xs text-slate-500">
+                                                                ({anggota.jabatan})
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <MemberActions
+                                                        member={anggota}
+                                                        canManage={canManage}
+                                                        onEdit={openEditModal}
+                                                        onDelete={setDeletingMember}
+                                                    />
+                                                </li>
+                                            ))}
+                                        </motion.ul>
+                                    )}
+                                </AnimatePresence>
+                            </motion.div>
+                            );
+                        })}
+                    </motion.div>
                 </section>
 
                 {/* 4. Majelis Pengawas dan Konsultasi (MPK) */}
@@ -437,9 +508,18 @@ export default function StrukturOrganisasiIndex({
                         </span>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <motion.div
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={VIEWPORT_OPTS}
+                        variants={STAGGER_CONTAINER}
+                        className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                    >
                         {mpkKetua && (
-                            <div className="group mb-4 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-[#EFF6FF]/60 px-4 py-3">
+                            <motion.div
+                                variants={STAGGER_ITEM}
+                                className="group mb-4 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-[#EFF6FF]/60 px-4 py-3"
+                            >
                                 <div className="min-w-0">
                                     <span className="inline-flex rounded-md bg-[#2563EB] px-2 py-0.5 text-xs font-semibold text-white">
                                         {mpkKetua.jabatan}
@@ -454,13 +534,14 @@ export default function StrukturOrganisasiIndex({
                                     onEdit={openEditModal}
                                     onDelete={setDeletingMember}
                                 />
-                            </div>
+                            </motion.div>
                         )}
 
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                             {mpkAnggota.map((item) => (
-                                <div
+                                <motion.div
                                     key={item.id}
+                                    variants={STAGGER_ITEM}
                                     className="group flex items-center justify-between gap-2 rounded-lg border border-slate-200/70 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 transition-colors hover:border-slate-300 hover:bg-white"
                                 >
                                     <span className="min-w-0 truncate font-medium">
@@ -472,10 +553,10 @@ export default function StrukturOrganisasiIndex({
                                         onEdit={openEditModal}
                                         onDelete={setDeletingMember}
                                     />
-                                </div>
+                                </motion.div>
                             ))}
                         </div>
-                    </div>
+                    </motion.div>
                 </section>
             </div>
 

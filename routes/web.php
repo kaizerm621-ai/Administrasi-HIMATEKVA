@@ -93,13 +93,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/laporan-agenda/export/xlsx', [ReportController::class, 'exportXlsx'])->name('laporan.export.xlsx');
     });
 
-    Route::get('/struktur-organisasi', [StructureController::class, 'index'])->name('struktur-organisasi.index');
-
     Route::middleware('admin')->group(function () {
-        Route::post('/struktur-organisasi', [StructureController::class, 'store'])->name('struktur-organisasi.store');
-        Route::patch('/struktur-organisasi/{member}', [StructureController::class, 'update'])->name('struktur-organisasi.update');
-        Route::delete('/struktur-organisasi/{member}', [StructureController::class, 'destroy'])->name('struktur-organisasi.destroy');
-
         Route::get('/organisasi', [OrganizationController::class, 'index'])->name('organisasi.index');
         Route::redirect('/organisasi-pengaturan', '/organisasi');
         Route::post('/organisasi-pengaturan/members', [OrganizationController::class, 'storeMember'])->name('organisasi.members.store');

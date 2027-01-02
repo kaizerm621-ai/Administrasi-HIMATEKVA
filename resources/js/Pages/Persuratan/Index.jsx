@@ -1,12 +1,15 @@
 import AutoInvitationModal from '@/Components/Modals/AutoInvitationModal';
+import CopyButton from '@/Components/CopyButton';
 import DeleteConfirmModal from '@/Components/Modals/DeleteConfirmModal';
-import DocumentPreviewModal from '@/Components/Modals/DocumentPreviewModal';
 import LetterActionModal from '@/Components/Modals/LetterActionModal';
 import StatusBadge from '@/Components/StatusBadge';
 import UploadFinalModal from '@/Components/Modals/UploadFinalModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+
+const DocumentPreviewModal = lazy(() => import('@/Components/Modals/DocumentPreviewModal'));
 
 const TABS = [
     { key: 'surat_keluar', label: 'Surat Keluar' },
@@ -40,6 +43,37 @@ const CATEGORY_BADGE_STYLES = {
     D: 'bg-amber-50 text-amber-700 border-amber-200/70',
     E: 'bg-violet-50 text-violet-700 border-violet-200/70',
 };
+
+const CATEGORY_TOOLTIPS = {
+    A: 'A = Surat Internal',
+    B: 'B = Surat Eksternal',
+    C: 'C = Surat Tugas / Mandat',
+    D: 'D = Sertifikat',
+    E: 'E = Keputusan / Lainnya',
+};
+
+function CategoryBadgeWithTooltip({ code, className = '' }) {
+    const tooltip = CATEGORY_TOOLTIPS[code] ?? null;
+    const style = CATEGORY_BADGE_STYLES[code] ?? 'bg-slate-100 text-slate-700 border-slate-200';
+
+    return (
+        <span
+            title={tooltip ?? undefined}
+            aria-label={tooltip ?? code ?? '—'}
+            className={`group/badge relative inline-flex items-center justify-center border ${style} ${className}`}
+        >
+            <span>{code ?? '—'}</span>
+            {tooltip && (
+                <span
+                    role="tooltip"
+                    className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover/badge:opacity-100"
+                >
+                    {tooltip}
+                </span>
+            )}
+        </span>
+    );
+}
 
 const FOLDER_CATEGORIES = [
     { kode: 'A', nama: 'Internal', deskripsi: 'Undangan, pemberitahuan & rapat' },
@@ -594,9 +628,9 @@ export default function Persuratan({
             )}
 
             {/* Header */}
-            <div className="app-page-header">
+            <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 lg:flex-row lg:items-end lg:justify-between">
                 {isDedicatedFolderPage ? (
-                    <div className="flex items-start gap-3.5">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
                         <span
                             className={`mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-extrabold ${
                                 activeFolderMeta
@@ -607,7 +641,7 @@ export default function Persuratan({
                         >
                             {activeFolderMeta ? activeFolderMeta.kode : <Icon name="doc" className="h-5 w-5" />}
                         </span>
-                        <div>
+                        <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2.5">
                                 <h1 className="app-page-title">
                                     {activeFolderMeta
@@ -623,7 +657,7 @@ export default function Persuratan({
                                     </span>
                                 )}
                             </div>
-                            <p className="app-page-subtitle">
+                            <p className="app-page-subtitle whitespace-normal">
                                 {activeFolderMeta
                                     ? activeFolderMeta.deskripsi
                                     : 'Seluruh surat keluar lintas kategori pada periode aktif'}
@@ -631,16 +665,16 @@ export default function Persuratan({
                         </div>
                     </div>
                 ) : (
-                    <div>
+                    <div className="min-w-0 flex-1">
                         <h1 className="app-page-title">Persuratan</h1>
-                        <p className="app-page-subtitle">
+                        <p className="app-page-subtitle whitespace-normal">
                             Pengajuan, penomoran otomatis, dan penelusuran alur surat keluar &bull;{' '}
                             {periods.find((period) => period.status === 'aktif')?.nama ?? 'Tanpa periode aktif'}
                         </p>
                     </div>
                 )}
 
-                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center lg:shrink-0 lg:justify-end">
                     {!isDedicatedFolderPage && activeTab === 'surat_keluar' && (
                         <Link
                             href={route('persuratan.folder', 'ALL')}
@@ -682,30 +716,84 @@ export default function Persuratan({
 
             {/* Tabs (hanya di halaman induk Persuratan) */}
             {!isDedicatedFolderPage && (
-                <div className="flex flex-wrap items-center gap-1 app-card p-1">
-                    {visibleTabs.map((tab) => (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            onClick={() => setActiveTab(tab.key)}
-                            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs transition ${
-                                activeTab === tab.key
-                                    ? 'app-tab-active'
-                                    : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                            }`}
-                        >
-                            <span>{tab.label}</span>
-                            <span
-                                className={`rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
-                                    activeTab === tab.key
-                                        ? 'bg-white/20 text-white'
-                                        : 'bg-slate-100 text-slate-600'
-                                }`}
-                            >
-                                {tabCounts[tab.key] ?? 0}
-                            </span>
-                        </button>
-                    ))}
+                <div className="border-b border-slate-200/80 pb-4">
+                    <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 app-card p-1.5">
+                        {visibleTabs.map((tab) => {
+                            const isTabActive = activeTab === tab.key;
+                            return (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setActiveTab(tab.key)}
+                                    className={`relative inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs transition-colors duration-150 ${
+                                        isTabActive
+                                            ? 'font-semibold text-white'
+                                            : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                                    }`}
+                                >
+                                    {isTabActive && (
+                                        <motion.span
+                                            layoutId="persuratan-tab-indicator"
+                                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                                            className="absolute inset-0 rounded-lg bg-[#2563EB] shadow-[0_8px_18px_-10px_rgba(37,99,235,0.65)]"
+                                        />
+                                    )}
+                                    <span className="relative z-10">{tab.label}</span>
+                                    <span
+                                        className={`relative z-10 rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                                            isTabActive
+                                                ? 'bg-white/20 text-white'
+                                                : 'bg-slate-100 text-slate-600'
+                                        }`}
+                                    >
+                                        {tabCounts[tab.key] ?? 0}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {/* Strip Nomor Terakhir (konsisten untuk tab Surat Keluar & Permintaan Surat) */}
+            {!isDedicatedFolderPage && (activeTab === 'surat_keluar' || activeTab === 'permintaan') && (
+                <div className="flex flex-col gap-3 border-b border-slate-200/80 pb-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                        <span className="text-xs font-semibold text-slate-700">
+                            Nomor Terakhir ({activeYear}):
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {['A', 'B', 'C', 'D', 'E'].map((kode) => {
+                                const seq = numberSequences.find((s) => s.kode_jenis === kode);
+                                const shortNames = {
+                                    A: 'Internal',
+                                    B: 'Eksternal',
+                                    C: 'Tugas',
+                                    D: 'Sertifikat',
+                                    E: 'SK',
+                                };
+                                const num = String(seq?.urutan_terakhir ?? 0).padStart(3, '0');
+                                return (
+                                    <div
+                                        key={kode}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+                                    >
+                                        <span className="font-mono font-bold tabular-nums text-blue-600">
+                                            {kode}.{num}
+                                        </span>
+                                        <span className="text-slate-600">{shortNames[kode]}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <Link
+                        href={route('laporan.index')}
+                        className="w-full shrink-0 text-xs font-semibold text-blue-600 transition hover:text-blue-700 sm:w-auto"
+                    >
+                        Lihat Buku Agenda &rarr;
+                    </Link>
                 </div>
             )}
 
@@ -741,14 +829,10 @@ export default function Persuratan({
                             >
                                 <div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <span
-                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-sm font-extrabold ${
-                                                CATEGORY_BADGE_STYLES[folder.kode] ??
-                                                'bg-slate-100 text-slate-700 border-slate-200'
-                                            }`}
-                                        >
-                                            {folder.kode}
-                                        </span>
+                                        <CategoryBadgeWithTooltip
+                                            code={folder.kode}
+                                            className="h-8 w-8 rounded-lg text-sm font-extrabold"
+                                        />
                                         <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">
                                             {folder.lastNumber}
                                         </span>
@@ -888,14 +972,10 @@ export default function Persuratan({
                                         }`}
                                     >
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                            <span
-                                                className={`inline-flex h-5 min-w-5 items-center justify-center rounded-md border px-1.5 text-xs font-extrabold ${
-                                                    CATEGORY_BADGE_STYLES[letter.kode] ??
-                                                    'bg-slate-100 text-slate-700 border-slate-200'
-                                                }`}
-                                            >
-                                                {letter.kode ?? '—'}
-                                            </span>
+                                            <CategoryBadgeWithTooltip
+                                                code={letter.kode}
+                                                className="h-5 min-w-5 rounded-md px-1.5 text-xs font-extrabold"
+                                            />
                                             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                                                 {letter.lingkup}
                                             </span>
@@ -950,17 +1030,16 @@ export default function Persuratan({
                                 <div className="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span
-                                                className={`inline-flex h-6 w-6 items-center justify-center rounded-lg border text-xs font-extrabold ${
-                                                    CATEGORY_BADGE_STYLES[selectedLetter.kode] ??
-                                                    'bg-slate-100 text-slate-700 border-slate-200'
-                                                }`}
-                                            >
-                                                {selectedLetter.kode ?? '—'}
-                                            </span>
-                                            <span className="text-xs font-bold text-blue-600">
+                                            <CategoryBadgeWithTooltip
+                                                code={selectedLetter.kode}
+                                                className="h-6 w-6 rounded-lg text-xs font-extrabold"
+                                            />
+                                            <span className="font-mono text-xs font-bold text-blue-600">
                                                 {selectedLetter.nomor ?? 'Belum bernomor'}
                                             </span>
+                                            {selectedLetter.nomor && (
+                                                <CopyButton text={selectedLetter.nomor} label="Salin nomor surat" />
+                                            )}
                                             <Badge
                                                 className={
                                                     STATUS_BADGE_STYLES[selectedLetter.status] ??
@@ -1235,46 +1314,6 @@ export default function Persuratan({
             {/* Permintaan Surat */}
             {activeTab === 'permintaan' && (
                 <div className="space-y-5">
-                    {/* Strip Nomor Terakhir */}
-                    <div className="flex flex-col gap-3 app-card px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <span className="text-xs font-semibold text-slate-700">
-                                Nomor Terakhir ({numberSequences[0]?.tahun ?? new Date().getFullYear()}):
-                            </span>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {['A', 'B', 'C', 'D', 'E'].map((kode) => {
-                                    const seq = numberSequences.find((s) => s.kode_jenis === kode);
-                                    const shortNames = {
-                                        A: 'Internal',
-                                        B: 'Eksternal',
-                                        C: 'Tugas',
-                                        D: 'Sertifikat',
-                                        E: 'SK',
-                                    };
-                                    const num = String(seq?.urutan_terakhir ?? 0).padStart(3, '0');
-                                    return (
-                                        <div
-                                            key={kode}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs"
-                                        >
-                                            <span className="font-bold text-blue-600">
-                                                {kode}.{num}
-                                            </span>
-                                            <span className="text-slate-600">{shortNames[kode]}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        <Link
-                            href={route('laporan.index')}
-                            className="w-full shrink-0 text-xs font-semibold text-blue-600 transition hover:text-blue-700 sm:w-auto"
-                        >
-                            Lihat Buku Agenda &rarr;
-                        </Link>
-                    </div>
-
                     {/* 2-Column Layout */}
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                         {/* Left: Form Ajukan Permintaan Surat Baru */}
@@ -1857,8 +1896,9 @@ export default function Persuratan({
                 </div>
             )}
 
-            {/* Ringkasan Nomor Terakhir & Log Audit */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Ringkasan Nomor Terakhir & Log Audit (hanya untuk Surat Keluar & Permintaan) */}
+            {(activeTab === 'surat_keluar' || activeTab === 'permintaan') && (
+            <div className="grid grid-cols-1 gap-5 border-t border-slate-200/80 pt-5 lg:grid-cols-12">
                 <div className="min-w-0 app-card p-4 font-sans sm:p-5 lg:col-span-6">
                     <h2 className="text-xs font-bold text-slate-900">
                         Nomor Urut Terakhir per Kategori ({activeYear})
@@ -1869,14 +1909,10 @@ export default function Persuratan({
                                 key={seq.kode_jenis}
                                 className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5"
                             >
-                                <span
-                                    className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-md border px-1.5 text-[11px] font-extrabold ${
-                                        CATEGORY_BADGE_STYLES[seq.kode_jenis] ??
-                                        'bg-slate-100 text-slate-700 border-slate-200'
-                                    }`}
-                                >
-                                    {seq.kode_jenis}
-                                </span>
+                                <CategoryBadgeWithTooltip
+                                    code={seq.kode_jenis}
+                                    className="h-6 min-w-[24px] rounded-md px-1.5 text-[11px] font-extrabold"
+                                />
                                 <span className="mt-2 truncate w-full text-xs font-medium text-slate-600">
                                     {seq.short_name ?? seq.kode_jenis}
                                 </span>
@@ -1916,6 +1952,7 @@ export default function Persuratan({
                     </div>
                 </div>
             </div>
+            )}
 
             {/* Modal: Buat Permintaan */}
             <Modal
@@ -2139,11 +2176,15 @@ export default function Persuratan({
                 </form>
             </Modal>
 
-            <DocumentPreviewModal
-                open={Boolean(previewItem)}
-                onClose={() => setPreviewItem(null)}
-                item={previewItem}
-            />
+            {previewItem && (
+                <Suspense fallback={null}>
+                    <DocumentPreviewModal
+                        open={Boolean(previewItem)}
+                        onClose={() => setPreviewItem(null)}
+                        item={previewItem}
+                    />
+                </Suspense>
+            )}
 
             <DeleteConfirmModal
                 open={Boolean(deleteTarget)}

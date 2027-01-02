@@ -167,7 +167,7 @@ export default function Index({ kpis = {}, logs = {}, filters = {} }) {
                     {kpiCards.map((card) => (
                         <div
                             key={card.label}
-                            className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300"
+                            className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
@@ -186,7 +186,7 @@ export default function Index({ kpis = {}, logs = {}, filters = {} }) {
                 </div>
 
                 {/* Filter Bar */}
-                <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all duration-200 hover:border-slate-300/80">
+                <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12">
                         <div className="lg:col-span-4">
                             <label htmlFor="log-search" className="sr-only">
@@ -297,7 +297,7 @@ export default function Index({ kpis = {}, logs = {}, filters = {} }) {
                 </div>
 
                 {/* Tabel Log Aktivitas */}
-                <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm motion-safe:transition-all motion-safe:duration-200 hover:shadow-md hover:border-slate-300/80">
+                <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-6 py-4">
                         <div>
                             <h2 className="text-sm font-semibold text-slate-900">

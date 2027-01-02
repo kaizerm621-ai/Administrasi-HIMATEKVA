@@ -1,6 +1,8 @@
+import CommandPaletteModal from '@/Components/Modals/CommandPaletteModal';
 import HimatekvaLogo from '@/Components/HimatekvaLogo';
 import ToastHost from '@/Components/Toast';
 import { Link, usePage } from '@inertiajs/react';
+import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
 const ROLE_LABELS = {
@@ -71,7 +73,8 @@ function NavIcon({ name, className = 'h-4 w-4' }) {
 }
 
 export default function AuthenticatedLayout({ header, children }) {
-    const { auth, activePeriod, pendingSuratCount = 0 } = usePage().props;
+    const { url, props } = usePage();
+    const { auth, activePeriod, pendingSuratCount = 0 } = props;
     const user = auth?.user;
     const assignment = auth?.assignment;
     const periodLabel = activePeriod?.nama
@@ -92,6 +95,18 @@ export default function AuthenticatedLayout({ header, children }) {
         : 'Tanpa Penugasan';
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                setCommandPaletteOpen((prev) => !prev);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
     useEffect(() => {
         if (!sidebarOpen) return undefined;
@@ -165,16 +180,16 @@ export default function AuthenticatedLayout({ header, children }) {
             key={item.name}
             href={item.href}
             onClick={() => setSidebarOpen(false)}
-            className={`group relative flex min-h-[44px] items-center gap-3 rounded-lg border-l-[3px] px-3 py-2.5 text-sm leading-6 antialiased transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
+            className={`group relative flex min-h-[42px] items-center gap-3 rounded-xl px-3 py-2 text-sm leading-6 antialiased transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
                 item.active
-                    ? 'border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#2563EB]'
-                    : 'border-transparent font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                    ? 'bg-blue-50/90 font-semibold text-[#1D4ED8] ring-1 ring-inset ring-blue-200/80'
+                    : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
             }`}
         >
-            <span className="flex w-6 shrink-0 items-center justify-center text-center">
+            <span className="flex w-5 shrink-0 items-center justify-center">
                 <NavIcon
                     name={item.icon}
-                    className={`h-[18px] w-[18px] ${
+                    className={`h-[18px] w-[18px] transition-colors duration-150 ${
                         item.active
                             ? 'text-[#2563EB]'
                             : 'text-slate-500 group-hover:text-slate-800'
@@ -183,7 +198,13 @@ export default function AuthenticatedLayout({ header, children }) {
             </span>
             <span className="min-w-0 flex-1 truncate">{item.name}</span>
             {item.badge > 0 && (
-                <span className="ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-blue-100 px-2 py-0.5 font-sans text-[11px] font-semibold tabular-nums text-blue-700">
+                <span
+                    className={`ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold tabular-nums ${
+                        item.active
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-amber-100/90 text-amber-800'
+                    }`}
+                >
                     {item.badge}
                 </span>
             )}
@@ -273,6 +294,28 @@ export default function AuthenticatedLayout({ header, children }) {
 
             {/* Navigation */}
             <nav aria-label="Navigasi utama" className="relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-2 font-sans leading-6 antialiased">
+                {/* Command Palette Quick Trigger */}
+                <div className="px-1">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSidebarOpen(false);
+                            setCommandPaletteOpen(true);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-medium text-slate-500 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors duration-150 hover:border-blue-300 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                    >
+                        <span className="flex items-center gap-2 truncate">
+                            <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+                            </svg>
+                            <span className="truncate">Cari cepat...</span>
+                        </span>
+                        <kbd className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-500">
+                            Ctrl K
+                        </kbd>
+                    </button>
+                </div>
+
                 <div>
                     <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                         Menu Utama
@@ -360,14 +403,14 @@ export default function AuthenticatedLayout({ header, children }) {
             )}
 
             {/* Desktop full-height sidebar */}
-            <aside aria-label="Sidebar aplikasi" className="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-slate-200">
+            <aside id="tour-sidebar" aria-label="Sidebar aplikasi" className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-slate-200/90">
                 <SidebarContent />
             </aside>
 
             {/* Main content area */}
             <div className="flex min-h-screen flex-col lg:pl-60">
                 {/* Mobile header bar */}
-                <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-[#F8FAFC] px-4 text-slate-900 lg:hidden">
+                <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 text-slate-900 backdrop-blur-md lg:hidden">
                     <button
                         type="button"
                         onClick={() => setSidebarOpen(true)}
@@ -383,19 +426,40 @@ export default function AuthenticatedLayout({ header, children }) {
                     <span className="text-[13px] font-extrabold tracking-[-0.02em] text-slate-900">
                         Administrasi HIMATEKVA
                     </span>
-                    <div className="w-11" />
+                    <button
+                        type="button"
+                        onClick={() => setCommandPaletteOpen(true)}
+                        aria-label="Buka pencarian cepat (Ctrl+K)"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                    >
+                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+                        </svg>
+                    </button>
                 </div>
 
                 <main className="min-w-0 flex-1 p-6 lg:p-8">
-                    <div className="mx-auto min-w-0 max-w-7xl space-y-6">
+                    <motion.div
+                        key={url.split('?')[0]}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                        className="mx-auto min-w-0 max-w-7xl space-y-6"
+                    >
                         {header && <div>{header}</div>}
                         {children}
-                    </div>
+                    </motion.div>
                 </main>
             </div>
 
             {/* Global toast notifications (flash server + peristiwa klien) */}
             <ToastHost />
+            <CommandPaletteModal
+                open={commandPaletteOpen}
+                onClose={() => setCommandPaletteOpen(false)}
+                isAdmin={isAdmin}
+                canViewReports={canViewReports}
+            />
         </div>
     );
 }

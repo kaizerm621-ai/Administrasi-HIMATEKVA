@@ -254,25 +254,35 @@ export default function UploadArchiveModal({
                             const dropped = e.dataTransfer.files?.[0];
                             if (dropped) form.setData('berkas', dropped);
                         }}
-                        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition ${
+                        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-all duration-150 ${
                             isDragging
-                                ? 'border-blue-500 bg-blue-50'
+                                ? 'border-[#3B82F6] bg-blue-50/70 ring-4 ring-blue-500/10'
                                 : 'border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-slate-50'
                         }`}
                     >
-                        <span className="text-xs font-bold text-blue-700">
-                            {form.data.berkas
-                                ? form.data.berkas.name
-                                : 'Unggah Berkas Dokumen (.PDF / .DOCX)'}
+                        <div
+                            className={`mb-2 flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+                                isDragging
+                                    ? 'bg-[#3B82F6] text-white'
+                                    : 'bg-blue-50 text-[#2563EB]'
+                            }`}
+                        >
+                            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                        </div>
+                        <span className="text-xs font-bold text-slate-800">
+                            {isDragging
+                                ? 'Lepaskan file untuk mengunggah'
+                                : 'Seret & lepas berkas di sini, atau klik untuk memilih'}
                         </span>
-                        <span className="mt-1 text-xs text-slate-600">
-                            Format .PDF/.DOCX maksimal 20 MB &bull; Langsung
-                            berstatus Diarsipkan
+                        <span className="mt-1 text-xs text-slate-500">
+                            Format .PDF / .DOCX maksimal 20 MB &bull; Langsung berstatus Diarsipkan
                         </span>
                         <input
                             type="file"
                             accept=".pdf,.doc,.docx"
-                            required
+                            required={!form.data.berkas}
                             className="hidden"
                             onChange={(e) =>
                                 form.setData(
@@ -282,6 +292,36 @@ export default function UploadArchiveModal({
                             }
                         />
                     </label>
+
+                    {form.data.berkas && (
+                        <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/50 px-3.5 py-2.5">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="truncate text-xs font-semibold text-slate-900">
+                                        {form.data.berkas.name}
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 tabular-nums">
+                                        {form.data.berkas.size < 1024 * 1024
+                                            ? `${(form.data.berkas.size / 1024).toFixed(1)} KB`
+                                            : `${(form.data.berkas.size / (1024 * 1024)).toFixed(2)} MB`}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => form.setData('berkas', null)}
+                                className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+                            >
+                                Hapus
+                            </button>
+                        </div>
+                    )}
+
                     {form.errors.berkas && (
                         <p className="mt-1 text-xs text-rose-600">
                             {form.errors.berkas}

@@ -1,6 +1,4 @@
-import { renderAsync } from 'docx-preview';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
 
 const KLASIFIKASI_LABELS = {
     umum: 'Umum',
@@ -104,7 +102,10 @@ export default function DocumentPreviewModal({ open, onClose, item }) {
                 }
 
                 if (previewKind === 'docx') {
-                    const buffer = await res.arrayBuffer();
+                    const [buffer, { renderAsync }] = await Promise.all([
+                        res.arrayBuffer(),
+                        import('docx-preview'),
+                    ]);
                     if (controller.signal.aborted) return;
                     if (docxContainerRef.current) {
                         docxContainerRef.current.innerHTML = '';
@@ -116,7 +117,10 @@ export default function DocumentPreviewModal({ open, onClose, item }) {
                         });
                     }
                 } else if (previewKind === 'sheet') {
-                    const buffer = await res.arrayBuffer();
+                    const [buffer, XLSX] = await Promise.all([
+                        res.arrayBuffer(),
+                        import('xlsx'),
+                    ]);
                     if (controller.signal.aborted) return;
                     const workbook = XLSX.read(buffer, { type: 'array' });
                     const parsedSheets = workbook.SheetNames.map((name) => {
@@ -256,6 +260,8 @@ export default function DocumentPreviewModal({ open, onClose, item }) {
                     <img
                         src={item.preview_url}
                         alt={displayFileName}
+                        loading="lazy"
+                        decoding="async"
                         className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
                     />
                 )}

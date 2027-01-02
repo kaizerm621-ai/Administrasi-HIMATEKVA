@@ -1,6 +1,57 @@
+import OnboardingModal from '@/Components/Modals/OnboardingModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState, useEffect, useRef } from 'react';
+
+const ONBOARDING_STORAGE_KEY = 'himatekva_onboarding_done';
+
+function CountUpNumber({ value = 0, duration = 450 }) {
+    const target = Number(value) || 0;
+    const shouldReduceMotion = useReducedMotion();
+    const [display, setDisplay] = useState(() => (shouldReduceMotion ? target : 0));
+
+    useEffect(() => {
+        if (shouldReduceMotion || target === 0) {
+            setDisplay(target);
+            return undefined;
+        }
+        let rafId = null;
+        const start = performance.now();
+        const step = (now) => {
+            const progress = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            setDisplay(Math.round(target * eased));
+            if (progress < 1) {
+                rafId = requestAnimationFrame(step);
+            }
+        };
+        rafId = requestAnimationFrame(step);
+        return () => {
+            if (rafId) cancelAnimationFrame(rafId);
+        };
+    }, [target, duration, shouldReduceMotion]);
+
+    return <>{display}</>;
+}
+
+const LEDGER_VARIANTS = {
+    hidden: {},
+    visible: {
+        transition: {
+            staggerChildren: 0.04,
+        },
+    },
+};
+
+const LEDGER_ITEM_VARIANTS = {
+    hidden: { opacity: 0, y: 8 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.18, ease: [0.16, 1, 0.3, 1] },
+    },
+};
 
 const STATUS_BADGE_STYLES = {
     Diajukan: 'bg-amber-50 text-amber-700 border-amber-200/70',
@@ -49,12 +100,35 @@ export default function Dashboard({
     const [activeTab, setActiveTab] = useState('semua');
     const [searchQuery, setSearchQuery] = useState('');
     const [showNotifications, setShowNotifications] = useState(false);
+    const [showOnboarding, setShowOnboarding] = useState(false);
     const searchInputRef = useRef(null);
     const notifRef = useRef(null);
 
     useEffect(() => {
+        if (typeof window === 'undefined') return undefined;
+        const params = new URLSearchParams(window.location.search);
+        const forceOnboarding = params.get('onboarding') === '1';
+        const isDone = localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
+
+        if (forceOnboarding || !isDone) {
+            setShowOnboarding(true);
+        }
+        return undefined;
+    }, []);
+
+    const handleCloseOnboarding = () => {
+        if (typeof window !== 'undefined') {
+            localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+        }
+        setShowOnboarding(false);
+    };
+
+    useEffect(() => {
         const handleKeyDown = (e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            if (
+                e.key === '/' &&
+                !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+            ) {
                 e.preventDefault();
                 if (searchInputRef.current) {
                     searchInputRef.current.focus();
@@ -125,6 +199,8 @@ export default function Dashboard({
         <AuthenticatedLayout>
             <Head title="Dashboard - HIMATEKVA" />
 
+            <OnboardingModal open={showOnboarding} onClose={handleCloseOnboarding} />
+
             {/* Top Header Row - simplified without CTA button */}
             <div className="app-page-header">
                 <div>
@@ -149,6 +225,7 @@ export default function Dashboard({
                             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
                         </svg>
                         <input
+                            ref={searchInputRef}
                             type="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
@@ -162,111 +239,206 @@ export default function Dashboard({
                         </kbd>
                     </div>
 
-                    {/* Notification Bell */}
+                    {/* Tombol Ulangi Panduan */}
                     <button
                         type="button"
-                        aria-label="Notifikasi"
-                        className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
-                        onClick={() => setShowNotifications(true)}
+                        onClick={() => setShowOnboarding(true)}
+                        title="Buka panduan singkat Dashboard"
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50/40 hover:text-[#2563EB] active:scale-[0.98]"
                     >
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                        <svg className="h-4 w-4 text-[#3B82F6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-rose-500" />
+                        <span>Panduan</span>
                     </button>
+
+                    {/* Notification Bell */}
+                    <div ref={notifRef} className="relative">
+                        <button
+                            type="button"
+                            aria-label="Notifikasi"
+                            aria-expanded={showNotifications}
+                            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 shadow-sm transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                            onClick={() => setShowNotifications((prev) => !prev)}
+                        >
+                            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            {(kpis.surat_diajukan ?? 0) > 0 && (
+                                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                            )}
+                        </button>
+
+                        {showNotifications && (
+                            <div className="absolute right-0 z-30 mt-2 w-80 rounded-xl border border-slate-200/90 bg-white p-4 shadow-lg">
+                                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                                    <span className="text-xs font-bold text-slate-900">
+                                        Ringkasan Antrean
+                                    </span>
+                                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB] tabular-nums">
+                                        {kpis.surat_diajukan ?? 0} Diajukan
+                                    </span>
+                                </div>
+                                <div className="mt-3 space-y-2 text-xs text-slate-600">
+                                    <p>
+                                        Terdapat <strong className="font-semibold text-slate-900">{kpis.surat_diajukan ?? 0}</strong> surat menunggu pemeriksaan dan <strong className="font-semibold text-slate-900">{kpis.surat_bernomor ?? 0}</strong> surat menunggu berkas final.
+                                    </p>
+                                    <Link
+                                        href={route('persuratan.index')}
+                                        onClick={() => setShowNotifications(false)}
+                                        className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
+                                    >
+                                        <span>Buka Persuratan</span>
+                                        <span>&rarr;</span>
+                                    </Link>
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
             {/* Ringkasan angka sistem — kartu metrik terpisah */}
-            <div className="app-ledger lg:grid-cols-5">
-                <div className="app-ledger-cell">
+            <motion.div
+                id="tour-kpi-ledger"
+                initial="hidden"
+                animate="visible"
+                variants={LEDGER_VARIANTS}
+                className="app-ledger lg:grid-cols-5"
+            >
+                <motion.div
+                    variants={LEDGER_ITEM_VARIANTS}
+                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                >
                     <p className="app-ledger-label">Surat Diajukan</p>
                     <div className="mt-3">
-                        <p className="app-ledger-value">{kpis.surat_diajukan ?? 0}</p>
+                        <p className="app-ledger-value">
+                            <CountUpNumber value={kpis.surat_diajukan ?? 0} />
+                        </p>
                         <p className="app-ledger-note">Antrean Sekretaris Umum</p>
                     </div>
-                </div>
+                </motion.div>
 
-                <div className="app-ledger-cell">
+                <motion.div
+                    variants={LEDGER_ITEM_VARIANTS}
+                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                >
                     <p className="app-ledger-label">Surat Bernomor</p>
                     <div className="mt-3">
-                        <p className="app-ledger-value">{kpis.surat_bernomor ?? 0}</p>
+                        <p className="app-ledger-value">
+                            <CountUpNumber value={kpis.surat_bernomor ?? 0} />
+                        </p>
                         <p className="app-ledger-note">Menunggu TTD &amp; berkas final</p>
                     </div>
-                </div>
+                </motion.div>
 
-                <div className="app-ledger-cell">
+                <motion.div
+                    variants={LEDGER_ITEM_VARIANTS}
+                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                >
                     <p className="app-ledger-label">Perlu Revisi</p>
                     <div className="mt-3">
-                        <p className="app-ledger-value text-rose-600">{kpis.perlu_revisi ?? 0}</p>
+                        <p className="app-ledger-value text-rose-600">
+                            <CountUpNumber value={kpis.perlu_revisi ?? 0} />
+                        </p>
                         <p className="app-ledger-note">{(kpis.perlu_revisi ?? 0) === 0 ? 'Tidak ada revisi' : (kpis.dari_waktu || 'Perlu ditindaklanjuti')}</p>
                     </div>
-                </div>
+                </motion.div>
 
-                <div className="app-ledger-cell">
+                <motion.div
+                    variants={LEDGER_ITEM_VARIANTS}
+                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                >
                     <p className="app-ledger-label">Diarsipkan Bulan Ini</p>
                     <div className="mt-3">
-                        <p className="app-ledger-value">{kpis.diarsipkan_bulan_ini ?? 0}</p>
+                        <p className="app-ledger-value">
+                            <CountUpNumber value={kpis.diarsipkan_bulan_ini ?? 0} />
+                        </p>
                         <p className="app-ledger-note">{kpis.trend_label ?? 'Belum ada arsip bulan ini'}</p>
                     </div>
-                </div>
+                </motion.div>
 
-                <Link
-                    href={route('struktur-organisasi.index')}
-                    className="app-ledger-cell group"
-                >
-                    <p className="app-ledger-label">Total Pengurus &amp; MPK</p>
-                    <div className="mt-3">
-                        <p className="app-ledger-value text-blue-600">{structureStats.total ?? 0}</p>
-                        <p className="app-ledger-note transition-colors group-hover:text-blue-600">
-                            {structureStats.pengurus ?? 0} Pengurus &middot; {structureStats.mpk ?? 0} MPK &middot; Lihat struktur &rarr;
+                <motion.div variants={LEDGER_ITEM_VARIANTS} className="min-w-0">
+                    <Link
+                        href={route('struktur-organisasi.index')}
+                        className="group flex h-full min-w-0 cursor-pointer flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50/30 motion-safe:active:scale-[0.98]"
+                    >
+                        <p className="app-ledger-label">Total Pengurus &amp; MPK</p>
+                        <div className="mt-3">
+                            <p className="app-ledger-value text-blue-600">
+                                <CountUpNumber value={structureStats.total ?? 0} />
+                            </p>
+                            <p className="app-ledger-note transition-colors duration-150 group-hover:text-blue-600">
+                                {structureStats.pengurus ?? 0} Pengurus &middot; {structureStats.mpk ?? 0} MPK &middot; Lihat struktur &rarr;
+                            </p>
+                        </div>
+                    </Link>
+                </motion.div>
+            </motion.div>
+
+            {/* Tracker Penomoran Agenda A-E (Single Consolidated Block) */}
+            <div id="tour-number-tracker" className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 className="text-sm font-bold text-slate-900">
+                            Nomor Urut Terakhir per Kategori ({targetYear})
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            Revisi mempertahankan nomor; nomor surat batal tidak dipakai ulang.
                         </p>
                     </div>
-                </Link>
-            </div>
-
-            {/* Row 2: Strip Nomor Terakhir Terbit */}
-            <div className="flex flex-col gap-3 app-card px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-xs font-semibold text-slate-700">
-                        Nomor Terakhir Terbit ({targetYear})
-                    </span>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                        {letterSequences.map((seq) => (
-                            <div
-                                key={seq.kode}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs"
-                            >
-                                <span
-                                    className={`font-bold ${
-                                        seq.kode === 'A'
-                                            ? 'text-blue-600'
-                                            : 'text-slate-800'
-                                    }`}
-                                >
-                                    {seq.formatted_last}
-                                </span>
-                                <span className="text-slate-600">
-                                    {seq.short_name}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                    <Link
+                        href={route('laporan.index', { kode: null, tahun: targetYear })}
+                        className="shrink-0 text-xs font-semibold text-[#2563EB] transition-colors hover:text-[#1D4ED8]"
+                    >
+                        Lihat Buku Agenda &rarr;
+                    </Link>
                 </div>
 
-                <Link
-                    href={route('laporan.index', { kode: null, tahun: targetYear })}
-                    className="shrink-0 text-xs font-semibold text-blue-600 transition hover:text-blue-700"
-                >
-                    Lihat Buku Agenda &rarr;
-                </Link>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    {letterSequences.map((seq) => (
+                        <Link
+                            key={seq.kode}
+                            href={route('persuratan.folder', seq.kode)}
+                            className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50/30 active:scale-[0.98]"
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <span
+                                    className={`inline-flex h-6 w-6 items-center justify-center rounded-lg border text-xs font-bold ${
+                                        CATEGORY_BADGE_STYLES[seq.kode] ??
+                                        'bg-slate-100 text-slate-700 border-slate-200'
+                                    }`}
+                                >
+                                    {seq.kode}
+                                </span>
+                                {seq.cancelled_count > 0 ? (
+                                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600 tabular-nums">
+                                        {seq.cancelled_count} batal
+                                    </span>
+                                ) : (
+                                    <span className="text-[11px] font-medium text-slate-400 transition-colors group-hover:text-[#2563EB]">
+                                        Lihat &rarr;
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className="mt-3">
+                                <div className="font-mono text-base font-bold tabular-nums text-slate-900">
+                                    {seq.formatted_last}
+                                </div>
+                                <div className="mt-0.5 truncate text-xs font-medium text-slate-600">
+                                    {seq.list_name}
+                                </div>
+                            </div>
+                        </Link>
+                    ))}
+                </div>
             </div>
 
             {/* Row 3: Antrean Surat (65%) & Aksi Cepat (35%) - FIXED: Aksi Cepat above queue on mobile via CSS order */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 {/* Right: Aksi Cepat - shown first on mobile via order-first */}
-                <div className="order-first lg:order-2 min-w-0 app-card p-4 sm:p-6 lg:col-span-4">
+                <div id="tour-quick-actions" className="order-first lg:order-2 min-w-0 app-card p-4 sm:p-6 lg:col-span-4">
                     <h2 className="text-sm font-bold text-slate-900">
                         Aksi Cepat
                     </h2>
@@ -412,25 +584,35 @@ export default function Dashboard({
                         </h2>
                     </div>
 
-                    {/* Filter Tabs */}
+                    {/* Filter Tabs with Sliding Indicator */}
                     <div className="app-tab-bar mt-4 w-fit max-w-full">
-                        {QUEUE_TABS.map((tab) => (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => setActiveTab(tab.key)}
-                                className={`app-tab ${activeTab === tab.key ? 'app-tab-active' : ''}`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
+                        {QUEUE_TABS.map((tab) => {
+                            const isTabActive = activeTab === tab.key;
+                            return (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setActiveTab(tab.key)}
+                                    className={`relative app-tab ${isTabActive ? 'text-[#0F2357]' : ''}`}
+                                >
+                                    {isTabActive && (
+                                        <motion.span
+                                            layoutId="dashboard-queue-tab"
+                                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                                            className="absolute inset-0 rounded-lg bg-white shadow-sm ring-1 ring-slate-200/80"
+                                        />
+                                    )}
+                                    <span className="relative z-10">{tab.label}</span>
+                                </button>
+                            );
+                        })}
                     </div>
 
                     {/* Table */}
                     <div className="mt-4 hidden overflow-x-auto md:block">
                         <table className="w-full text-left text-xs">
                             <thead>
-                                <tr className="border-b border-slate-200/80 text-xs font-extrabold uppercase tracking-[0.09em] text-slate-600">
+                                <tr className="border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                                     <th className="py-3 pr-4">Perihal &amp; Nomor Surat</th>
                                     <th className="px-3 py-3">Jalur</th>
                                     <th className="px-3 py-3">Status</th>
@@ -443,18 +625,23 @@ export default function Dashboard({
                                     <tr>
                                         <td
                                             colSpan={5}
-                                            className="py-10 text-center text-xs text-slate-400"
+                                            className="py-10 text-center text-xs text-slate-500"
                                         >
-                                            {activeTab !== 'semua' && searchQuery.trim() !== ''
-                                                ? `Tidak ada surat yang cocok dengan "${searchQuery}" di tab <span className="font-medium">${activeTab}</span>.`
-                                                : `Belum ada surat dalam antrean saat ini.`}
+                                            {activeTab !== 'semua' && searchQuery.trim() !== '' ? (
+                                                <>
+                                                    Tidak ada surat yang cocok dengan &ldquo;{searchQuery}&rdquo; di tab{' '}
+                                                    <span className="font-semibold text-slate-700">{activeTab}</span>.
+                                                </>
+                                            ) : (
+                                                'Belum ada surat dalam antrean saat ini.'
+                                            )}
                                         </td>
                                     </tr>
                                 ) : (
                                     filteredQueue.map((item) => (
                                         <tr
                                             key={item.id}
-                                            className="transition hover:bg-slate-50/70"
+                                            className="transition-colors duration-150 hover:bg-slate-50/80"
                                         >
                                             <td className="py-3.5 pr-4">
                                                 <div className="font-semibold text-slate-900">
@@ -510,10 +697,15 @@ export default function Dashboard({
                     {/* Mobile Cards */}
                     <div className="mt-4 space-y-3 md:hidden">
                         {filteredQueue.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-400">
-                                {activeTab !== 'semua' && searchQuery.trim() !== ''
-                                    ? `Tidak ada surat yang cocok dengan "${searchQuery}" di tab <span className="font-medium">${activeTab}</span>.`
-                                    : `Belum ada surat dalam antrean saat ini.`}
+                            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-500">
+                                {activeTab !== 'semua' && searchQuery.trim() !== '' ? (
+                                    <>
+                                        Tidak ada surat yang cocok dengan &ldquo;{searchQuery}&rdquo; di tab{' '}
+                                        <span className="font-semibold text-slate-700">{activeTab}</span>.
+                                    </>
+                                ) : (
+                                    'Belum ada surat dalam antrean saat ini.'
+                                )}
                             </div>
                         ) : (
                             filteredQueue.map((item) => (
@@ -570,123 +762,71 @@ export default function Dashboard({
                 </div>
             </div>
 
-            {/* Row 4: Nomor Surat Terakhir List & Log Aktivitas Terbaru */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                {/* Left: Nomor Surat Terakhir (2026) */}
-                <div className="min-w-0 app-card p-4 sm:p-6 lg:col-span-8">
-                    <h2 className="text-sm font-bold text-slate-900">
-                        Nomor Surat Terakhir ({targetYear})
-                    </h2>
-
-                    <div className="mt-4 divide-y divide-slate-100">
-                        {letterSequences.map((seq) => (
-                            <div
-                                key={seq.kode}
-                                className="flex flex-col items-start gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <span
-                                        className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${
-                                            CATEGORY_BADGE_STYLES[seq.kode] ??
-                                            'bg-slate-100 text-slate-700'
-                                        }`}
-                                    >
-                                        {seq.kode}
-                                    </span>
-                                    <span className="text-xs font-semibold text-slate-700">
-                                        {seq.list_name}
-                                    </span>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs font-bold tabular-nums text-slate-900">
-                                            {seq.formatted_last}
-                                        </span>
-                                        {seq.cancelled_count > 0 && (
-                                            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600">
-                                                {seq.cancelled_count} batal
-                                            </span>
-                                        )}
-                                    </div>
-                                    <Link
-                                        href={route('persuratan.folder', seq.kode)}
-                                        className="text-xs font-semibold text-blue-600 hover:text-blue-700"
-                                    >
-                                        Lihat
-                                    </Link>
-                                </div>
-                            </div>
-                        ))}
+            {/* Row 4: Log Aktivitas Terbaru (Full Width Clean Card) */}
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 className="text-sm font-bold text-slate-900">
+                            Log Aktivitas Terbaru
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            5 aktivitas administrasi terakhir pada periode aktif.
+                        </p>
                     </div>
-
-                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                        <svg className="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>
-                            Revisi mempertahankan nomor. Nomor surat batal tidak dipakai ulang.
-                        </span>
-                    </div>
+                    {isAdmin && (
+                        <Link
+                            href={route('log-aktivitas.index')}
+                            className="text-xs font-semibold text-[#2563EB] transition-colors hover:text-[#1D4ED8]"
+                        >
+                            Lihat Semua Log &rarr;
+                        </Link>
+                    )}
                 </div>
 
-                {/* Right: Log Aktivitas Terbaru */}
-                <div className="min-w-0 app-card p-4 sm:p-6 lg:col-span-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-sm font-bold text-slate-900">
-                                Log Aktivitas Terbaru
-                            </h2>
+                <div className="mt-4 divide-y divide-slate-100">
+                    {recentLogs.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-500">
+                            <p className="mb-1 font-medium text-slate-700">
+                                Periode ini belum memiliki aktivitas tercatat.
+                            </p>
+                            <p>
+                                Mulai dengan membuat permintaan surat atau mencatat surat masuk untuk menambah riwayat sistem.
+                            </p>
                         </div>
-                        {/* Audit log link removed until dedicated destination exists (F8 fix) */}
-                        {/* <Link ...>Lihat Log Audit &rarr;</Link> */}
-
-                        <div className="mt-5 space-y-4">
-                            {recentLogs.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-400">
-                                    <p className="font-medium text-slate-600 mb-2">
-                                        Periode ini belum memiliki aktivitas tercatat.
-                                    </p>
-                                    <p className="text-slate-600 text-xs">
-                                        Mulai dengan <span className="font-semibold">Buat Permintaan Pertama</span> atau <span className="font-semibold">Catat Surat Masuk</span> untuk menambah catatan ke sistem.
-                                    </p>
+                    ) : (
+                        recentLogs.map((log, index) => {
+                            const dotColors = [
+                                'bg-blue-600',
+                                'bg-emerald-500',
+                                'bg-amber-500',
+                                'bg-slate-400',
+                                'bg-rose-500',
+                            ];
+                            return (
+                                <div
+                                    key={log.id}
+                                    className="flex flex-col gap-1 rounded-lg px-2 py-3 text-xs transition-colors duration-150 hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                                >
+                                    <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+                                        <span
+                                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full sm:mt-0 ${
+                                                dotColors[index % dotColors.length]
+                                            }`}
+                                        />
+                                        <p className="leading-relaxed text-slate-600">
+                                            <span className="font-semibold text-slate-900">
+                                                {log.user_name}
+                                            </span>{' '}
+                                            {log.aksi} ({log.objek})
+                                        </p>
+                                    </div>
+                                    <span className="shrink-0 pl-4 text-xs font-medium text-slate-500 tabular-nums sm:pl-0">
+                                        {log.relative_time}
+                                    </span>
                                 </div>
-                            ) : (
-                                recentLogs.map((log, index) => {
-                                    const dotColors = [
-                                        'bg-blue-600',
-                                        'bg-emerald-500',
-                                        'bg-slate-400',
-                                        'bg-rose-500',
-                                        'bg-amber-500',
-                                    ];
-                                    return (
-                                        <div
-                                            key={log.id}
-                                            className="flex flex-col gap-1 text-xs sm:flex-row sm:items-start sm:justify-between sm:gap-3"
-                                        >
-                                            <div className="flex min-w-0 items-start gap-2.5">
-                                                <span
-                                                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                                                        dotColors[index % dotColors.length]
-                                                    }`}
-                                                />
-                                                <p className="leading-relaxed text-slate-600">
-                                                    <span className="font-semibold text-slate-900">
-                                                        {log.user_name}
-                                                    </span>{' '}
-                                                    {log.aksi} ({log.objek})
-                                                </p>
-                                            </div>
-                                            <span className="shrink-0 text-xs text-slate-400">
-                                                {log.relative_time}
-                                            </span>
-                                        </div>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </div>
+                            );
+                        })
+                    )}
                 </div>
             </div>
         </AuthenticatedLayout>

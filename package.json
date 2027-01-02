@@ -25,7 +25,10 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@tsparticles/react": "^4.6.0",
+        "@tsparticles/slim": "^4.6.0",
         "docx-preview": "^0.4.1",
+        "framer-motion": "^15.1.0",
         "xlsx": "^0.18.5"
     }
 }

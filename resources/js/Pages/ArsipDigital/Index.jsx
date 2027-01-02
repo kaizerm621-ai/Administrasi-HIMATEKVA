@@ -1,10 +1,13 @@
+import CopyButton from '@/Components/CopyButton';
 import DeleteConfirmModal from '@/Components/Modals/DeleteConfirmModal';
-import DocumentPreviewModal from '@/Components/Modals/DocumentPreviewModal';
 import StatusBadge from '@/Components/StatusBadge';
 import UploadArchiveModal from '@/Components/Modals/UploadArchiveModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+const DocumentPreviewModal = lazy(() => import('@/Components/Modals/DocumentPreviewModal'));
 
 const TABS = [
     { key: 'semua', label: 'Semua' },
@@ -520,11 +523,18 @@ export default function ArsipDigital({
                                     key={tab.key}
                                     type="button"
                                     onClick={() => applyFilters({ tab: tab.key, page: 1 })}
-                                    className={`app-tab ${isActive ? 'app-tab-active' : ''}`}
+                                    className={`relative app-tab ${isActive ? 'text-[#0F2357]' : ''}`}
                                 >
-                                    <span>{tab.label}</span>
+                                    {isActive && (
+                                        <motion.span
+                                            layoutId="arsip-tab-indicator"
+                                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                                            className="absolute inset-0 rounded-lg bg-white shadow-[0_4px_12px_-6px_rgba(15,35,87,0.35)] ring-1 ring-slate-200/80"
+                                        />
+                                    )}
+                                    <span className="relative z-10">{tab.label}</span>
                                     <span
-                                        className={`rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                                        className={`relative z-10 rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
                                             isActive
                                                 ? 'bg-blue-50 text-blue-700'
                                                 : 'bg-slate-200/70 text-slate-600'
@@ -660,7 +670,12 @@ export default function ArsipDigital({
                                     return (
                                         <tr key={item.key} className="transition hover:bg-slate-50/70">
                                             <td className="py-3.5 pl-5 pr-4 font-mono text-xs font-semibold text-blue-600">
-                                                {item.nomor ?? 'Belum bernomor'}
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <span>{item.nomor ?? 'Belum bernomor'}</span>
+                                                    {item.nomor && (
+                                                        <CopyButton text={item.nomor} label="Salin nomor" />
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="px-3 py-3.5 font-semibold text-slate-900">
                                                 {item.perihal}
@@ -1042,11 +1057,15 @@ export default function ArsipDigital({
                 categories={categories}
             />
 
-            <DocumentPreviewModal
-                open={Boolean(previewItem)}
-                onClose={() => setPreviewItem(null)}
-                item={previewItem}
-            />
+            {previewItem && (
+                <Suspense fallback={null}>
+                    <DocumentPreviewModal
+                        open={Boolean(previewItem)}
+                        onClose={() => setPreviewItem(null)}
+                        item={previewItem}
+                    />
+                </Suspense>
+            )}
 
             <DeleteConfirmModal
                 open={Boolean(deleteTarget)}

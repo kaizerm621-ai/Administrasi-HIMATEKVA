@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -263,17 +264,18 @@ function ToastItem({ item, onClose, onExited }) {
           : 'bg-[#2563EB]';
 
     return (
-        <div
+        <motion.div
+            layout
+            initial={{ opacity: 0, x: 24, scale: 0.98 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 24, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             role={isError ? 'alert' : 'status'}
             onMouseEnter={pause}
             onMouseLeave={resume}
             onFocusCapture={pause}
             onBlurCapture={resume}
-            className={`pointer-events-auto relative flex w-full items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 py-2.5 pl-3 pr-2 backdrop-blur-md shadow-[0_10px_28px_-8px_rgba(15,23,42,0.16),0_2px_6px_-1px_rgba(15,23,42,0.06)] transition-all duration-200 ease-out motion-reduce:transition-none ${
-                visible
-                    ? 'translate-y-0 scale-100 opacity-100'
-                    : 'translate-y-3 scale-[0.98] opacity-0 sm:translate-x-5 sm:translate-y-0'
-            }`}
+            className="pointer-events-auto relative flex w-full items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 py-2.5 pl-3 pr-2 backdrop-blur-md shadow-[0_10px_28px_-8px_rgba(15,23,42,0.16),0_2px_6px_-1px_rgba(15,23,42,0.06)]"
         >
             {/* Status Icon */}
             <span
@@ -319,7 +321,7 @@ function ToastItem({ item, onClose, onExited }) {
                     animationPlayState: paused ? 'paused' : 'running',
                 }}
             />
-        </div>
+        </motion.div>
     );
 }
 
@@ -398,14 +400,16 @@ export default function ToastHost() {
             aria-atomic="false"
             className="pointer-events-none fixed inset-x-3 bottom-3 z-[100] flex flex-col items-stretch gap-1.5 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(340px,calc(100vw-2rem))]"
         >
-            {items.map((item) => (
-                <ToastItem
-                    key={item.id}
-                    item={item}
-                    onClose={closeToast}
-                    onExited={removeToast}
-                />
-            ))}
+            <AnimatePresence initial={false}>
+                {items.map((item) => (
+                    <ToastItem
+                        key={item.id}
+                        item={item}
+                        onClose={closeToast}
+                        onExited={removeToast}
+                    />
+                ))}
+            </AnimatePresence>
         </div>,
         document.body,
     );

@@ -1,9 +1,10 @@
 import DeleteConfirmModal from '@/Components/Modals/DeleteConfirmModal';
-import DocumentPreviewModal from '@/Components/Modals/DocumentPreviewModal';
 import UploadArchiveModal from '@/Components/Modals/UploadArchiveModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+const DocumentPreviewModal = lazy(() => import('@/Components/Modals/DocumentPreviewModal'));
 
 const KLASIFIKASI_STYLES = {
     umum: { label: 'Umum', textClass: 'text-emerald-600' },
@@ -521,11 +522,15 @@ export default function ArsipDigitalFolder({
                 defaultArchiveType={folder.slug === 'arsip-lama' ? 'arsip_lama' : 'organisasi'}
             />
 
-            <DocumentPreviewModal
-                open={Boolean(previewItem)}
-                onClose={() => setPreviewItem(null)}
-                item={previewItem}
-            />
+            {previewItem && (
+                <Suspense fallback={null}>
+                    <DocumentPreviewModal
+                        open={Boolean(previewItem)}
+                        onClose={() => setPreviewItem(null)}
+                        item={previewItem}
+                    />
+                </Suspense>
+            )}
 
             <DeleteConfirmModal
                 open={Boolean(deleteTarget)}
