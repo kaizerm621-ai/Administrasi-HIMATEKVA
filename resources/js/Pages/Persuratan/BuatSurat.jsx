@@ -85,6 +85,7 @@ export default function BuatSurat({
 
     const form = useForm({
         jenis_surat: KODE_TO_KEY[defaultKode] ?? 'undangan',
+        kode_klasifikasi: ['A', 'B', 'C', 'D', 'E'].includes(defaultKode) ? defaultKode : 'A',
         singkatan_kegiatan: '',
         tanggal: today,
         lampiran: '-',
@@ -140,8 +141,12 @@ export default function BuatSurat({
         [form.data.jenis_surat],
     );
 
+    const activeKode = ['A', 'B', 'C', 'D', 'E'].includes(form.data.kode_klasifikasi)
+        ? form.data.kode_klasifikasi
+        : activeType.kode;
+
     const liveNumberPreview = useMemo(() => {
-        const urut = nextNumbers[activeType.kode] ?? '001';
+        const urut = nextNumbers[activeKode] ?? '001';
         const kegClean = (form.data.singkatan_kegiatan || activeType.defaultKeg)
             .toUpperCase()
             .replace(/\s+/g, '-')
@@ -149,8 +154,8 @@ export default function BuatSurat({
         const d = new Date(`${form.data.tanggal || today}T00:00:00`);
         const bln = Number.isNaN(d.getTime()) ? 'I' : ROMAN_MONTHS[d.getMonth()] ?? 'I';
         const thn = Number.isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
-        return `${activeType.kode}.${urut}/${kegClean}/HIMATEKVA/FKIP-UNSULBAR/${bln}/${thn}`;
-    }, [activeType, form.data.singkatan_kegiatan, form.data.tanggal, nextNumbers, today]);
+        return `${activeKode}.${urut}/${kegClean}/HIMATEKVA/FKIP-UNSULBAR/${bln}/${thn}`;
+    }, [activeKode, activeType.defaultKeg, form.data.singkatan_kegiatan, form.data.tanggal, nextNumbers, today]);
 
     const summaryTarget = useMemo(() => {
         switch (form.data.jenis_surat) {
@@ -200,6 +205,7 @@ export default function BuatSurat({
         form.reset();
         form.setData({
             jenis_surat: activeType.key,
+            kode_klasifikasi: activeType.kode,
             tanggal: today,
             lampiran: '-',
             periode: activePeriodName,
@@ -229,7 +235,7 @@ export default function BuatSurat({
                     Persuratan
                 </Link>
                 <span>/</span>
-                <Link href={route('persuratan.folder', activeType.kode)} className="hover:text-slate-700">
+                <Link href={route('persuratan.folder', activeKode)} className="hover:text-slate-700">
                     Surat Keluar
                 </Link>
                 <span>/</span>
@@ -325,23 +331,25 @@ export default function BuatSurat({
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span
-                                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-extrabold ${type.badgeClass}`}
+                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${type.badgeClass}`}
                                         >
-                                            {type.kode}
+                                            <svg
+                                                className="h-4 w-4"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                                strokeWidth={1.8}
+                                            >
+                                                <path strokeLinecap="round" strokeLinejoin="round" d={type.iconPath} />
+                                            </svg>
                                         </span>
-                                        <svg
-                                            className={`h-4 w-4 ${isSelected ? 'text-blue-600' : 'text-slate-400'}`}
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
-                                            strokeWidth={1.7}
-                                        >
-                                            <path strokeLinecap="round" strokeLinejoin="round" d={type.iconPath} />
-                                        </svg>
+                                        {isSelected && (
+                                            <span className="h-2 w-2 rounded-full bg-blue-600" />
+                                        )}
                                     </div>
                                     <div className="mt-3">
                                         <p className={`text-xs font-bold ${isSelected ? 'text-blue-800' : 'text-slate-900'}`}>
-                                            {type.title} ({type.kode})
+                                            {type.title}
                                         </p>
                                         <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-1">
                                             {type.subtitle}
@@ -365,7 +373,23 @@ export default function BuatSurat({
                                     Menentukan kode kegiatan pada nomor surat resmi dan tanggal terbit.
                                 </p>
 
-                                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                    <label className="block">
+                                        <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                            Kode Klasifikasi *
+                                        </span>
+                                        <select
+                                            value={form.data.kode_klasifikasi}
+                                            onChange={(e) => form.setData('kode_klasifikasi', e.target.value)}
+                                            className="app-input-compact font-semibold"
+                                        >
+                                            <option value="A">A — Surat Internal</option>
+                                            <option value="B">B — Surat Eksternal</option>
+                                            <option value="C">C — Surat Tugas / Mandat</option>
+                                            <option value="D">D — Sertifikat / Keterangan</option>
+                                            <option value="E">E — Surat Keputusan / Notulensi</option>
+                                        </select>
+                                    </label>
                                     <label className="block">
                                         <span className="mb-1.5 block text-xs font-semibold text-slate-700">
                                             Singkatan Kegiatan
@@ -415,7 +439,7 @@ export default function BuatSurat({
                                     2. Detail {activeType.title}
                                 </h2>
                                 <p className="mt-0.5 text-xs text-slate-500">
-                                    Isian otomatis disesuaikan dengan placeholder template Word ({activeType.kode}).
+                                    Isian otomatis disesuaikan dengan template {activeType.title}.
                                 </p>
 
                                 {jenis === 'undangan' && (
@@ -1048,9 +1072,9 @@ export default function BuatSurat({
 
                                     <dl className="mt-4 space-y-2.5 text-xs">
                                         <div className="flex justify-between gap-2">
-                                            <dt className="text-slate-500">Jenis Surat</dt>
+                                            <dt className="text-slate-500">Template &amp; Kode</dt>
                                             <dd className="font-semibold text-slate-900 text-right">
-                                                {activeType.title} ({activeType.kode})
+                                                {activeType.title} &bull; Kode {activeKode}
                                             </dd>
                                         </div>
                                         <div className="flex justify-between gap-2">

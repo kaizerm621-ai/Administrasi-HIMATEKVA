@@ -335,6 +335,7 @@ class LetterController extends Controller
 
         $validated = $request->validate([
             'jenis_surat' => ['required', 'in:undangan,permohonan,delegasi,keterangan,notulensi'],
+            'kode_klasifikasi' => ['nullable', 'in:A,B,C,D,E'],
             'singkatan_kegiatan' => ['nullable', 'string', 'max:50'],
             'tanggal' => ['required', 'date'],
             'lampiran' => ['nullable', 'string', 'max:100'],
@@ -390,7 +391,8 @@ class LetterController extends Controller
             'notulensi' => ['kode' => 'E', 'file' => 'notulensi-rapat.docx', 'prefix' => 'Notulensi', 'default_keg' => 'RAPAT'],
         ][$validated['jenis_surat']];
 
-        $category = Category::where('kode', $templateConfig['kode'])->firstOrFail();
+        $kodeKlasifikasi = $validated['kode_klasifikasi'] ?? $templateConfig['kode'];
+        $category = Category::where('kode', $kodeKlasifikasi)->firstOrFail();
         $tanggal = Carbon::parse($validated['tanggal']);
         $year = (int) $tanggal->year;
         $month = (int) $tanggal->month;
@@ -466,7 +468,8 @@ class LetterController extends Controller
             }
 
             $template = new TemplateProcessor($templatePath);
-            $template->setMacroChars('{{', '}}');
+            $template->setMacroOpeningChars('{{');
+            $template->setMacroClosingChars('}}');
 
             $delegasiRows = collect($validated['delegasi'] ?? [])
                 ->filter(fn ($row) => ! empty(trim((string) ($row['nama'] ?? ''))))
@@ -489,6 +492,7 @@ class LetterController extends Controller
             }
 
             $values = [
+                'kode' => $category->kode,
                 'urut' => $urut,
                 'keg' => $keg,
                 'bln' => $romawi,
@@ -533,6 +537,21 @@ class LetterController extends Controller
 
             foreach ($values as $key => $val) {
                 $template->setValue($key, (string) $val);
+            }
+
+            // Jika memakai PclZip (ext-zip tidak aktif), hapus word/document.xml lama agar tidak duplikat di dalam arsip .docx
+            if (! class_exists(\ZipArchive::class)) {
+                $zipProp = (new \ReflectionObject($template))->getProperty('zipClass');
+                $zipProp->setAccessible(true);
+                $zipObj = $zipProp->getValue($template);
+                if ($zipObj instanceof \PhpOffice\PhpWord\Shared\ZipArchive) {
+                    $innerProp = (new \ReflectionObject($zipObj))->getProperty('zip');
+                    $innerProp->setAccessible(true);
+                    $pclZip = $innerProp->getValue($zipObj);
+                    if ($pclZip && method_exists($pclZip, 'delete') && defined('PCLZIP_OPT_BY_NAME')) {
+                        $pclZip->delete(PCLZIP_OPT_BY_NAME, 'word/document.xml');
+                    }
+                }
             }
 
             $tmpPath = tempnam(sys_get_temp_dir(), 'himatekva_docx_');
