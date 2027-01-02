@@ -1,38 +1,31 @@
+import AnimatedCounter from '@/Components/AnimatedCounter';
 import OnboardingModal from '@/Components/Modals/OnboardingModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useMemo, useState, useEffect, useRef } from 'react';
 
 const ONBOARDING_STORAGE_KEY = 'himatekva_onboarding_done';
 
-function CountUpNumber({ value = 0, duration = 450 }) {
-    const target = Number(value) || 0;
-    const shouldReduceMotion = useReducedMotion();
-    const [display, setDisplay] = useState(() => (shouldReduceMotion ? target : 0));
-
-    useEffect(() => {
-        if (shouldReduceMotion || target === 0) {
-            setDisplay(target);
-            return undefined;
-        }
-        let rafId = null;
-        const start = performance.now();
-        const step = (now) => {
-            const progress = Math.min(1, (now - start) / duration);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            setDisplay(Math.round(target * eased));
-            if (progress < 1) {
-                rafId = requestAnimationFrame(step);
-            }
-        };
-        rafId = requestAnimationFrame(step);
-        return () => {
-            if (rafId) cancelAnimationFrame(rafId);
-        };
-    }, [target, duration, shouldReduceMotion]);
-
-    return <>{display}</>;
+function getWitaGreeting() {
+    try {
+        const hourStr = new Intl.DateTimeFormat('en-GB', {
+            hour: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Makassar',
+        }).format(new Date());
+        const hour = Number(hourStr);
+        if (hour >= 5 && hour < 11) return 'Selamat pagi';
+        if (hour >= 11 && hour < 15) return 'Selamat siang';
+        if (hour >= 15 && hour < 18) return 'Selamat sore';
+        return 'Selamat malam';
+    } catch {
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 11) return 'Selamat pagi';
+        if (hour >= 11 && hour < 15) return 'Selamat siang';
+        if (hour >= 15 && hour < 18) return 'Selamat sore';
+        return 'Selamat malam';
+    }
 }
 
 const LEDGER_VARIANTS = {
@@ -201,14 +194,23 @@ export default function Dashboard({
 
             <OnboardingModal open={showOnboarding} onClose={handleCloseOnboarding} />
 
-            {/* Top Header Row - simplified without CTA button */}
+            {/* Top Header Row - contextual greeting & daily summary */}
             <div className="app-page-header">
-                <div>
-                    <h1 className="app-page-title">
-                        Dashboard
-                    </h1>
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="app-page-title">
+                            {getWitaGreeting()}, {auth?.user?.name?.split(' ')[0] ?? 'Pengurus'}
+                        </h1>
+                        {auth?.assignment?.peran && (
+                            <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB] ring-1 ring-inset ring-blue-200/80">
+                                {auth.assignment.peran.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                            </span>
+                        )}
+                    </div>
                     <p className="app-page-subtitle">
-                        Ringkasan administrasi persuratan &bull; {periodText}
+                        {(kpis.surat_diajukan ?? 0) > 0 || (kpis.perlu_revisi ?? 0) > 0 || (kpis.surat_bernomor ?? 0) > 0
+                            ? `${kpis.surat_bernomor ?? 0} surat bernomor menunggu validasi akhir, ${kpis.surat_diajukan ?? 0} antrean diajukan, ${kpis.perlu_revisi ?? 0} perlu revisi • ${periodText}`
+                            : `Semua administrasi hari ini sudah rapi & tervalidasi • ${periodText}`}
                     </p>
                 </div>
 
@@ -308,12 +310,12 @@ export default function Dashboard({
             >
                 <motion.div
                     variants={LEDGER_ITEM_VARIANTS}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                    className="app-ledger-cell"
                 >
                     <p className="app-ledger-label">Surat Diajukan</p>
                     <div className="mt-3">
                         <p className="app-ledger-value">
-                            <CountUpNumber value={kpis.surat_diajukan ?? 0} />
+                            <AnimatedCounter value={kpis.surat_diajukan ?? 0} />
                         </p>
                         <p className="app-ledger-note">Antrean Sekretaris Umum</p>
                     </div>
@@ -321,12 +323,12 @@ export default function Dashboard({
 
                 <motion.div
                     variants={LEDGER_ITEM_VARIANTS}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                    className="app-ledger-cell"
                 >
                     <p className="app-ledger-label">Surat Bernomor</p>
                     <div className="mt-3">
                         <p className="app-ledger-value">
-                            <CountUpNumber value={kpis.surat_bernomor ?? 0} />
+                            <AnimatedCounter value={kpis.surat_bernomor ?? 0} />
                         </p>
                         <p className="app-ledger-note">Menunggu TTD &amp; berkas final</p>
                     </div>
@@ -334,12 +336,12 @@ export default function Dashboard({
 
                 <motion.div
                     variants={LEDGER_ITEM_VARIANTS}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                    className="app-ledger-cell"
                 >
                     <p className="app-ledger-label">Perlu Revisi</p>
                     <div className="mt-3">
                         <p className="app-ledger-value text-rose-600">
-                            <CountUpNumber value={kpis.perlu_revisi ?? 0} />
+                            <AnimatedCounter value={kpis.perlu_revisi ?? 0} />
                         </p>
                         <p className="app-ledger-note">{(kpis.perlu_revisi ?? 0) === 0 ? 'Tidak ada revisi' : (kpis.dari_waktu || 'Perlu ditindaklanjuti')}</p>
                     </div>
@@ -347,12 +349,12 @@ export default function Dashboard({
 
                 <motion.div
                     variants={LEDGER_ITEM_VARIANTS}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                    className="app-ledger-cell"
                 >
                     <p className="app-ledger-label">Diarsipkan Bulan Ini</p>
                     <div className="mt-3">
                         <p className="app-ledger-value">
-                            <CountUpNumber value={kpis.diarsipkan_bulan_ini ?? 0} />
+                            <AnimatedCounter value={kpis.diarsipkan_bulan_ini ?? 0} />
                         </p>
                         <p className="app-ledger-note">{kpis.trend_label ?? 'Belum ada arsip bulan ini'}</p>
                     </div>
@@ -361,12 +363,12 @@ export default function Dashboard({
                 <motion.div variants={LEDGER_ITEM_VARIANTS} className="min-w-0">
                     <Link
                         href={route('struktur-organisasi.index')}
-                        className="group flex h-full min-w-0 cursor-pointer flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50/30 motion-safe:active:scale-[0.98]"
+                        className="group app-ledger-cell app-card-interactive h-full cursor-pointer hover:border-blue-300 hover:bg-blue-50/30"
                     >
                         <p className="app-ledger-label">Total Pengurus &amp; MPK</p>
                         <div className="mt-3">
                             <p className="app-ledger-value text-blue-600">
-                                <CountUpNumber value={structureStats.total ?? 0} />
+                                <AnimatedCounter value={structureStats.total ?? 0} />
                             </p>
                             <p className="app-ledger-note transition-colors duration-150 group-hover:text-blue-600">
                                 {structureStats.pengurus ?? 0} Pengurus &middot; {structureStats.mpk ?? 0} MPK &middot; Lihat struktur &rarr;
@@ -377,7 +379,7 @@ export default function Dashboard({
             </motion.div>
 
             {/* Tracker Penomoran Agenda A-E (Single Consolidated Block) */}
-            <div id="tour-number-tracker" className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div id="tour-number-tracker" className="app-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 className="text-sm font-bold text-slate-900">
@@ -400,7 +402,7 @@ export default function Dashboard({
                         <Link
                             key={seq.kode}
                             href={route('persuratan.folder', seq.kode)}
-                            className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50/30 active:scale-[0.98]"
+                            className="group app-card-interactive flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 hover:border-blue-300 hover:bg-blue-50/30"
                         >
                             <div className="flex items-center justify-between gap-2">
                                 <span

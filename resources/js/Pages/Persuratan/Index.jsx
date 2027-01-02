@@ -284,6 +284,7 @@ export default function Persuratan({
     const role = auth?.assignment?.peran ?? null;
     const isKetua = !canManage && role === 'ketua';
     const isPanitia = !canManage && role === 'sekretaris_panitia';
+    const canGenerate = canManage || isPanitia;
     const visibleTabs = useMemo(() => {
         if (canManage) return TABS;
         if (isKetua) return TABS.filter((tab) => tab.key !== 'permintaan');
@@ -685,7 +686,7 @@ export default function Persuratan({
                         </Link>
                     )}
 
-                    {canManage && (
+                    {canGenerate && (
                         <Link
                             href={route('persuratan.letters.create-invitation', {
                                 kode: activeFolderKode || selectedKode || 'A',
@@ -1147,6 +1148,21 @@ export default function Persuratan({
                                                     className="app-btn-primary w-full disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                                                 >
                                                     Setujui &amp; Terbitkan Nomor
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={!selectedLetter.nomor || ['Dibatalkan', 'Diarsipkan'].includes(selectedLetter.status)}
+                                                    onClick={() =>
+                                                        runAction(
+                                                            route(
+                                                                'persuratan.letters.validate',
+                                                                selectedLetter.id,
+                                                            ),
+                                                        )
+                                                    }
+                                                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+                                                >
+                                                    Validasi / Sesuai (Arsipkan)
                                                 </button>
                                                 <button
                                                     type="button"

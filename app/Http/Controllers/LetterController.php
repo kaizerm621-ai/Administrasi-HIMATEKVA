@@ -318,6 +318,12 @@ class LetterController extends Controller
     public function createInvitation(Request $request): Response
     {
         $activePeriod = Period::where('status', 'aktif')->first();
+        abort_unless(
+            $request->user()?->canGenerateLetters($activePeriod),
+            403,
+            'Akses ditolak. Fitur generator surat hanya tersedia untuk Sekretaris Umum, Admin, atau Sekretaris Panitia aktif.'
+        );
+
         $year = (int) now()->year;
         $sequences = NumberSequence::where('tahun', $year)->get()->keyBy('kode_jenis');
 
@@ -356,6 +362,14 @@ class LetterController extends Controller
     public function storeInvitation(Request $request): RedirectResponse
     {
         $activePeriod = Period::where('status', 'aktif')->firstOrFail();
+        abort_unless(
+            $request->user()?->canGenerateLetters($activePeriod),
+            403,
+            'Akses ditolak. Fitur generator surat hanya tersedia untuk Sekretaris Umum, Admin, atau Sekretaris Panitia aktif.'
+        );
+
+        $isPanitiaOnly = ! $request->user()->isActiveAdmin($activePeriod)
+            && $request->user()->activeRole($activePeriod) === 'sekretaris_panitia';
 
         $validated = $request->validate([
             'jenis_surat' => ['required', 'in:undangan,permohonan,delegasi,keterangan,notulensi,keputusan,mandat,peminjaman,tugas,terima_kasih'],
@@ -755,7 +769,9 @@ class LetterController extends Controller
                 'lampiran' => $validated['lampiran'] ?? '-',
                 'tanggal' => $tanggal->toDateString(),
                 'klasifikasi' => 'umum',
-                'lingkup' => $validated['jenis_surat'] === 'undangan' && ! empty($validated['nama_ketua_panitia']) ? 'kepanitiaan' : 'himpunan',
+                'lingkup' => $isPanitiaOnly
+                    ? 'kepanitiaan'
+                    : ($validated['jenis_surat'] === 'undangan' && ! empty($validated['nama_ketua_panitia']) ? 'kepanitiaan' : 'himpunan'),
                 'status' => 'Bernomor',
             ]);
 
@@ -774,7 +790,9 @@ class LetterController extends Controller
                 'user_id' => $request->user()->id,
                 'dari' => null,
                 'ke' => 'Bernomor',
-                'catatan' => 'Surat otomatis (.docx) dibuat & disimpan ke Google Drive: '.$nomor,
+                'catatan' => $isPanitiaOnly
+                    ? 'Surat panitia (.docx) dibuat & diterbitkan nomor otomatis oleh Sekretaris Panitia (menunggu validasi akhir Sekretaris Umum): '.$nomor
+                    : 'Surat otomatis (.docx) dibuat & disimpan ke Google Drive: '.$nomor,
                 'waktu' => now(),
             ]);
 
@@ -793,7 +811,13 @@ class LetterController extends Controller
         });
 
         if ($createdLetter) {
-            ActivityLog::record('create', 'Persuratan', "Membuat surat {$createdLetter->nomor} ({$createdLetter->perihal})");
+            $creatorName = $request->user()?->name ?? 'Pengurus';
+            $scopeNote = $createdLetter->lingkup === 'kepanitiaan' ? ' [Lingkup: Kepanitiaan]' : '';
+            ActivityLog::record(
+                'create',
+                'Persuratan',
+                "Menerbitkan nomor surat {$createdLetter->nomor} ({$createdLetter->perihal}) oleh {$creatorName}{$scopeNote}"
+            );
         }
 
         $webhookUrl = config('services.google_sheets.webhook_url');
@@ -989,6 +1013,47 @@ class LetterController extends Controller
             'variant' => 'letter',
             'title' => 'Aksi Persuratan Berhasil',
             'message' => 'Aksi berhasil disimpan & dicatat di riwayat surat.',
+        ]);
+    }
+
+    public function validateFinal(Letter $letter, Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if (! $letter->nomor) {
+            throw ValidationException::withMessages(['letter' => 'Surat belum memiliki nomor resmi untuk divalidasi.']);
+        }
+
+        if (in_array($letter->status, ['Dibatalkan', 'Diarsipkan'], true)) {
+            throw ValidationException::withMessages(['letter' => 'Surat dengan status '.$letter->status.' tidak dapat divalidasi ulang.']);
+        }
+
+        $dari = $letter->status;
+        $letter->update(['status' => 'Diarsipkan']);
+
+        StatusHistory::create([
+            'letter_id' => $letter->id,
+            'user_id' => auth()->id(),
+            'dari' => $dari,
+            'ke' => 'Diarsipkan',
+            'catatan' => trim((string) ($validated['catatan'] ?? '')) ?: 'Hasil akhir surat (.docx) telah divalidasi & dinyatakan sesuai oleh Sekretaris Umum.',
+            'waktu' => now(),
+        ]);
+
+        $this->files->log('Validasi Surat Akhir', 'letters', $letter->id, [
+            'nomor' => $letter->nomor,
+            'dari' => $dari,
+            'ke' => 'Diarsipkan',
+        ]);
+
+        ActivityLog::record('update', 'Persuratan', "Memvalidasi & mengarsipkan surat {$letter->nomor}");
+
+        return back()->with('success', [
+            'variant' => 'letter',
+            'title' => 'Surat Divalidasi & Diarsipkan',
+            'message' => "Surat {$letter->nomor} dinyatakan sesuai dan resmi diarsipkan.",
         ]);
     }
 

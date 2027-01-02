@@ -119,6 +119,14 @@ class User extends Authenticatable
         return $this->isActiveAdmin($period);
     }
 
+    /**
+     * Determine whether the user can access the automatic letter generator.
+     */
+    public function canGenerateLetters(?Period $period = null): bool
+    {
+        return $this->isActiveAdmin($period) || $this->activeRole($period) === 'sekretaris_panitia';
+    }
+
     public function activeRole(?Period $period = null): ?string
     {
         if ($this->status !== 'aktif') {

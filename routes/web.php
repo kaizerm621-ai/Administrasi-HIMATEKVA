@@ -42,6 +42,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/persuratan/templat/{template}/unduh', [LetterController::class, 'downloadTemplate'])
         ->name('persuratan.templates.download');
 
+    Route::get('/persuratan/buat-surat', [LetterController::class, 'createInvitation'])
+        ->name('persuratan.letters.create-invitation');
+    Route::post('/persuratan/surat-undangan-otomatis', [LetterController::class, 'storeInvitation'])
+        ->name('persuratan.letters.invitation.store');
+
     Route::get('/arsip-digital', [ArchiveController::class, 'index'])->name('arsip.index');
     Route::get('/arsip-digital/folder/{kode}', [ArchiveController::class, 'folder'])->name('arsip.folder');
     Route::post('/arsip-digital', [ArchiveController::class, 'store'])->middleware('admin')->name('arsip.store');
@@ -75,10 +80,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('persuratan.requests.to-letter');
         Route::post('/persuratan/letters/{letter}/terbitkan-nomor', [LetterController::class, 'issueNumber'])
             ->name('persuratan.letters.issue-number');
-        Route::get('/persuratan/buat-surat', [LetterController::class, 'createInvitation'])
-            ->name('persuratan.letters.create-invitation');
-        Route::post('/persuratan/surat-undangan-otomatis', [LetterController::class, 'storeInvitation'])
-            ->name('persuratan.letters.invitation.store');
+        Route::post('/persuratan/letters/{letter}/validasi', [LetterController::class, 'validateFinal'])
+            ->name('persuratan.letters.validate');
         Route::post('/persuratan/letters/{letter}/minta-revisi', [LetterController::class, 'requestRevision'])
             ->name('persuratan.letters.request-revision');
         Route::post('/persuratan/letters/{letter}/batalkan', [LetterController::class, 'cancel'])

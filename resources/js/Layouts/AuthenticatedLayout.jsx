@@ -200,12 +200,18 @@ export default function AuthenticatedLayout({ header, children }) {
             <span className="min-w-0 flex-1 truncate">{item.name}</span>
             {item.badge > 0 && (
                 <span
-                    className={`ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold tabular-nums ${
+                    className={`ml-auto inline-flex min-w-[20px] items-center justify-center gap-1 rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold tabular-nums ${
                         item.active
                             ? 'bg-blue-600 text-white'
                             : 'bg-amber-100/90 text-amber-800'
                     }`}
                 >
+                    <span
+                        className={`h-1.5 w-1.5 rounded-full motion-safe:animate-pulse ${
+                            item.active ? 'bg-amber-300' : 'bg-amber-500'
+                        }`}
+                        aria-hidden="true"
+                    />
                     {item.badge}
                 </span>
             )}
@@ -285,7 +291,10 @@ export default function AuthenticatedLayout({ header, children }) {
                         </div>
                         {periodLabel && (
                             <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                <span className="relative flex h-2 w-2" aria-hidden="true">
+                                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                                </span>
                                 Periode {periodLabel}
                             </div>
                         )}
