@@ -1121,8 +1121,14 @@ class LetterController extends Controller
         ]);
     }
 
-    public function downloadTemplate(Template $template): SymfonyResponse
+    public function downloadTemplate(Request $request, Template $template): SymfonyResponse
     {
+        abort_unless(
+            $request->user()?->status === 'aktif',
+            403,
+            'Akun Anda tidak aktif untuk mengunduh templat.'
+        );
+
         $this->files->log('Unduh Templat DOCX', 'templates', $template->id, [
             'nama' => $template->nama,
             'versi' => $template->versi,
