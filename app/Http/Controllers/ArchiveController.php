@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Document;
 use App\Models\IncomingLetter;
@@ -325,6 +326,8 @@ class ArchiveController extends Controller
             'hash' => $stored['hash'],
         ]);
 
+        ActivityLog::record('upload', 'Arsip', "Mengunggah dokumen arsip {$document->judul} ({$document->jenis_dokumen})");
+
         return back()->with('success', [
             'variant' => 'archive',
             'title' => 'Dokumen berhasil diarsipkan',
@@ -359,6 +362,7 @@ class ArchiveController extends Controller
             ]);
 
             $doc->delete();
+            ActivityLog::record('delete', 'Arsip', "Menghapus dokumen arsip {$doc->judul}");
         } elseif ($source === 'incoming-letter') {
             $incoming = IncomingLetter::findOrFail($id);
             $filename = $this->files->displayName($incoming->path);
@@ -374,6 +378,7 @@ class ArchiveController extends Controller
             ]);
 
             $incoming->delete();
+            ActivityLog::record('delete', 'Arsip', "Menghapus surat masuk {$incoming->nomor_asal} ({$incoming->perihal})");
         } elseif ($source === 'letter') {
             $letter = Letter::with('files')->findOrFail($id);
             $deletedFiles = [];
@@ -394,6 +399,7 @@ class ArchiveController extends Controller
             ]);
 
             $letter->delete();
+            ActivityLog::record('delete', 'Arsip', 'Menghapus surat keluar '.($letter->nomor ?? $letter->perihal));
         } else {
             abort(404, 'Sumber arsip tidak dikenal.');
         }

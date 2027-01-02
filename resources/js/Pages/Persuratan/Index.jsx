@@ -237,6 +237,7 @@ export default function Persuratan({
     incomingLetters = [],
     templates = [],
     numberSequences = [],
+    activeYear = new Date().getFullYear(),
     categories = [],
     units = [],
     periods = [],
@@ -1859,31 +1860,31 @@ export default function Persuratan({
             {/* Ringkasan Nomor Terakhir & Log Audit */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="min-w-0 app-card p-4 font-sans sm:p-5 lg:col-span-6">
-                    <h2 className="text-xs font-bold text-slate-900">Nomor Urut Terakhir per Kategori</h2>
-                    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-                        {numberSequences.length === 0 ? (
-                            <p className="col-span-full text-xs text-slate-500">Belum ada data nomor urut.</p>
-                        ) : (
-                            numberSequences.map((seq) => (
-                                <div
-                                    key={seq.id}
-                                    className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5"
+                    <h2 className="text-xs font-bold text-slate-900">
+                        Nomor Urut Terakhir per Kategori ({activeYear})
+                    </h2>
+                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                        {numberSequences.map((seq) => (
+                            <div
+                                key={seq.kode_jenis}
+                                className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5"
+                            >
+                                <span
+                                    className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-md border px-1.5 text-[11px] font-extrabold ${
+                                        CATEGORY_BADGE_STYLES[seq.kode_jenis] ??
+                                        'bg-slate-100 text-slate-700 border-slate-200'
+                                    }`}
                                 >
-                                    <span
-                                        className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-md border px-1.5 text-[11px] font-extrabold ${
-                                            CATEGORY_BADGE_STYLES[seq.kode_jenis] ??
-                                            'bg-slate-100 text-slate-700 border-slate-200'
-                                        }`}
-                                    >
-                                        {seq.kode_jenis}
-                                    </span>
-                                    <span className="mt-2 font-sans text-sm font-bold tabular-nums text-slate-900">
-                                        {String(seq.urutan_terakhir ?? 0).padStart(3, '0')}
-                                    </span>
-                                    <span className="mt-0.5 text-[11px] font-medium text-slate-500">Tahun {seq.tahun}</span>
-                                </div>
-                            ))
-                        )}
+                                    {seq.kode_jenis}
+                                </span>
+                                <span className="mt-2 truncate w-full text-xs font-medium text-slate-600">
+                                    {seq.short_name ?? seq.kode_jenis}
+                                </span>
+                                <span className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-900">
+                                    {String(seq.urutan_terakhir ?? 0).padStart(3, '0')}
+                                </span>
+                            </div>
+                        ))}
                     </div>
                     <p className="mt-3 text-xs leading-relaxed text-slate-500">
                         Nomor surat diberikan otomatis berurutan. Nomor yang dibatalkan tidak digunakan kembali.

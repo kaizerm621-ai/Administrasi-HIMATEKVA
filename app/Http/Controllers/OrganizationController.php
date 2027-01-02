@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Assignment;
 use App\Models\AuditLog;
 use App\Models\Letter;
@@ -19,7 +20,7 @@ use Inertia\Response;
 
 class OrganizationController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $activePeriod = Period::where('status', 'aktif')->first();
         $closedPeriods = Period::where('status', 'tutup')
@@ -121,6 +122,13 @@ class OrganizationController extends Controller
         ]);
     }
 
+    public function templatesIndex(): Response
+    {
+        return Inertia::render('TemplateSurat/Index', [
+            'systemTemplates' => $this->buildSystemTemplates(),
+        ]);
+    }
+
     public function storeMember(Request $request): RedirectResponse
     {
         $activePeriod = Period::where('status', 'aktif')->firstOrFail();
@@ -164,6 +172,14 @@ class OrganizationController extends Controller
                 ],
                 'waktu' => now(),
             ]);
+
+            ActivityLog::record(
+                'create',
+                'Organisasi',
+                "Menambahkan pengurus {$user->name} ({$user->email}) sebagai {$assignment->peran}",
+                $request->user()->id,
+                $request->ip()
+            );
         });
 
         return back()->with('success', [
@@ -228,6 +244,14 @@ class OrganizationController extends Controller
                 ],
                 'waktu' => now(),
             ]);
+
+            ActivityLog::record(
+                'update',
+                'Organisasi',
+                "Memperbarui penugasan {$user->name} (peran: {$validated['peran']}, status: {$validated['status']})",
+                $request->user()->id,
+                $request->ip()
+            );
         });
 
         return back()->with('success', [
@@ -256,6 +280,14 @@ class OrganizationController extends Controller
                 'detail' => $validated,
                 'waktu' => now(),
             ]);
+
+            ActivityLog::record(
+                'update',
+                'Organisasi',
+                "Memperbarui format penomoran surat tahun {$validated['tahun']}",
+                $request->user()->id,
+                $request->ip()
+            );
         });
 
         return back()->with('success', [
@@ -300,6 +332,14 @@ class OrganizationController extends Controller
                 'detail' => ['nama' => $activePeriod->nama],
                 'waktu' => now(),
             ]);
+
+            ActivityLog::record(
+                'update',
+                'Organisasi',
+                "Menutup periode kepengurusan {$activePeriod->nama}",
+                $request->user()->id,
+                $request->ip()
+            );
         });
 
         return back()->with('success', [
@@ -307,5 +347,176 @@ class OrganizationController extends Controller
             'title' => 'Pengaturan Berhasil Disimpan',
             'message' => 'Periode '.$activePeriod->nama.' ditutup dan kini hanya baca; perubahan tercatat di Log Audit.',
         ]);
+    }
+
+    public function downloadSystemTemplate(string $slug)
+    {
+        $meta = $this->systemTemplateRegistry()[$slug] ?? null;
+        abort_unless($meta !== null, 404);
+        abort_unless(is_file($meta['path']), 404, 'File template belum tersedia.');
+
+        return response()->download($meta['path'], $meta['filename']);
+    }
+
+    public function updateSystemTemplate(Request $request, string $slug): RedirectResponse
+    {
+        $meta = $this->systemTemplateRegistry()[$slug] ?? null;
+        abort_unless($meta !== null, 404);
+
+        $isImage = $meta['type'] === 'image';
+        $request->validate([
+            'file' => [
+                'required',
+                'file',
+                'max:5120',
+                $isImage ? 'mimes:png,jpg,jpeg' : 'mimes:docx',
+            ],
+        ], [
+            'file.required' => 'Pilih file template baru terlebih dahulu.',
+            'file.max' => 'Ukuran file maksimal 5 MB.',
+            'file.mimes' => $isImage
+                ? 'Format background sertifikat harus PNG atau JPG.'
+                : 'Format template surat harus .docx.',
+        ]);
+
+        $uploaded = $request->file('file');
+        $targetDir = dirname($meta['path']);
+        if (! is_dir($targetDir)) {
+            mkdir($targetDir, 0755, true);
+        }
+
+        $uploaded->move($targetDir, basename($meta['path']));
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'aksi' => 'mengganti template sistem',
+            'objek' => 'SystemTemplate',
+            'objek_id' => null,
+            'detail' => ['slug' => $slug, 'filename' => $meta['filename']],
+            'waktu' => now(),
+        ]);
+
+        ActivityLog::record(
+            'update',
+            'Template',
+            "Mengganti template {$meta['filename']}",
+            $request->user()->id,
+            $request->ip()
+        );
+
+        return back()->with('success', [
+            'variant' => 'settings',
+            'title' => 'Template Berhasil Diperbarui',
+            'message' => "File {$meta['filename']} berhasil diganti dan langsung aktif.",
+        ]);
+    }
+
+    private function buildSystemTemplates(): array
+    {
+        return collect($this->systemTemplateRegistry())
+            ->map(function (array $meta, string $slug) {
+                $exists = is_file($meta['path']);
+
+                return [
+                    'slug' => $slug,
+                    'name' => $meta['name'],
+                    'filename' => $meta['filename'],
+                    'type' => $meta['type'],
+                    'exists' => $exists,
+                    'size' => $exists ? (int) filesize($meta['path']) : null,
+                    'updated_at' => $exists ? date('d M Y, H:i', filemtime($meta['path'])) : null,
+                    'placeholders' => $meta['placeholders'],
+                    'download_url' => route('template-surat.download', $slug),
+                    'update_url' => route('template-surat.update', $slug),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, array{name: string, filename: string, type: string, path: string, placeholders: string[]}>
+     */
+    private function systemTemplateRegistry(): array
+    {
+        return [
+            'surat-undangan' => [
+                'name' => 'Surat Undangan',
+                'filename' => 'surat-undangan.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-undangan.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{lampiran}}', '{{tanggal_surat}}', '{{nama_diundang}}', '{{nama_kegiatan}}', '{{hari_tanggal}}', '{{pukul}}', '{{tempat}}', '{{nama_ketua_panitia}}', '{{nim_ketua_panitia}}', '{{nama_sekretaris_panitia}}', '{{nim_sekretaris_panitia}}', '{{nama_ketua}}', '{{nim_ketua}}'],
+            ],
+            'surat-permohonan' => [
+                'name' => 'Surat Permohonan',
+                'filename' => 'surat-permohonan.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-permohonan.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{lampiran}}', '{{jenis_permohonan}}', '{{tanggal_surat}}', '{{tujuan_instansi}}', '{{rincian_acara}}', '{{hari_tanggal}}', '{{tempat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'surat-delegasi' => [
+                'name' => 'Surat Delegasi',
+                'filename' => 'surat-delegasi.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-delegasi.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{lampiran}}', '{{tujuan}}', '{{dasar_delegasi}}', '{{jumlah_delegasi}}', '{{#delegasi}}', '{{no}}', '{{nama}}', '{{nim}}', '{{angkatan}}', '{{/delegasi}}', '{{nama_kegiatan}}', '{{penyelenggara}}', '{{hari_tanggal}}', '{{tempat}}', '{{tanggal_surat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'surat-keterangan' => [
+                'name' => 'Surat Keterangan',
+                'filename' => 'surat-keterangan.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-keterangan.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{nama_lengkap}}', '{{nim}}', '{{jabatan}}', '{{periode}}', '{{keperluan}}', '{{tanggal_surat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'surat-keputusan' => [
+                'name' => 'Surat Keputusan (SK)',
+                'filename' => 'surat-keputusan.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-keputusan.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{tentang}}', '{{menimbang}}', '{{mengingat}}', '{{memperhatikan}}', '{{keputusan_pertama}}', '{{keputusan_kedua}}', '{{keputusan_ketiga}}', '{{judul_lampiran}}', '{{no}}', '{{nama_anggota}}', '{{nim_anggota}}', '{{jabatan_anggota}}', '{{tanggal_surat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'surat-mandat' => [
+                'name' => 'Surat Mandat',
+                'filename' => 'surat-mandat.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-mandat.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{no}}', '{{nama_penerima}}', '{{jabatan_mandat}}', '{{nama_kegiatan}}', '{{penyelenggara}}', '{{hari_tanggal}}', '{{pukul}}', '{{tempat}}', '{{tanggal_surat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'surat-peminjaman' => [
+                'name' => 'Surat Peminjaman',
+                'filename' => 'surat-peminjaman.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-peminjaman.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{lampiran}}', '{{jenis_peminjaman}}', '{{tujuan}}', '{{nama_kegiatan}}', '{{penyelenggara}}', '{{hari_tanggal}}', '{{pukul}}', '{{tempat}}', '{{no}}', '{{nama_barang}}', '{{jumlah}}', '{{keterangan}}', '{{tanggal_surat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'surat-tugas' => [
+                'name' => 'Surat Tugas',
+                'filename' => 'surat-tugas.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-tugas.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{no}}', '{{nama_petugas}}', '{{nim_petugas}}', '{{jabatan_petugas}}', '{{nama_kegiatan}}', '{{penyelenggara}}', '{{hari_tanggal}}', '{{pukul}}', '{{tempat}}', '{{tanggal_surat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'surat-ucapan-terima-kasih' => [
+                'name' => 'Ucapan Terima Kasih',
+                'filename' => 'surat-ucapan-terima-kasih.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/surat-ucapan-terima-kasih.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{lampiran}}', '{{nama_penerima}}', '{{bentuk_dukungan}}', '{{nama_kegiatan}}', '{{penyelenggara}}', '{{hari_tanggal}}', '{{tempat}}', '{{tanggal_surat}}', '{{nama_ketua}}', '{{nim_ketua}}', '{{nama_sekretaris}}', '{{nim_sekretaris}}'],
+            ],
+            'notulensi-rapat' => [
+                'name' => 'Notulensi Rapat',
+                'filename' => 'notulensi-rapat.docx',
+                'type' => 'docx',
+                'path' => storage_path('app/templates/notulensi-rapat.docx'),
+                'placeholders' => ['{{kode}}', '{{urut}}', '{{keg}}', '{{bln}}', '{{thn}}', '{{judul_rapat}}', '{{hari_tanggal}}', '{{pukul}}', '{{tempat}}', '{{pimpinan_rapat}}', '{{nim_pimpinan}}', '{{jumlah_hadir}}', '{{pembahasan}}', '{{keputusan}}', '{{tanggal_surat}}', '{{nama_notulis}}', '{{nim_notulis}}'],
+            ],
+            'sertifikat-bg' => [
+                'name' => 'Background Sertifikat',
+                'filename' => 'sertifikat-bg.png',
+                'type' => 'image',
+                'path' => public_path('images/sertifikat-bg.png'),
+                'placeholders' => ['Digunakan sebagai gambar latar sertifikat kegiatan (PNG/JPG, maks. 5 MB).'],
+            ],
+        ];
     }
 }

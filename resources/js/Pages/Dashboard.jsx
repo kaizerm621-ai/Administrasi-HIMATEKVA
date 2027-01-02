@@ -26,7 +26,7 @@ const QUEUE_TABS = [
 
 export default function Dashboard({
     kpis = {},
-    targetYear = 2026,
+    targetYear = new Date().getFullYear(),
     letterSequences = [],
     letterQueue = [],
     recentLogs = [],
@@ -36,9 +36,11 @@ export default function Dashboard({
     const assignment = auth?.assignment ?? null;
     const role = assignment?.peran ?? null;
     const isAdmin = Boolean(
-        authUser?.status !== 'nonaktif' &&
-            assignment &&
-            (assignment.admin === true || role === 'sekretaris_umum'),
+        auth?.is_admin ||
+            (authUser?.status !== 'nonaktif' &&
+                assignment &&
+                (assignment.admin === true ||
+                    ['sekretaris_umum', 'sekum', 'admin'].includes(role))),
     );
     const isKetua = !isAdmin && role === 'ketua';
     const isPanitia = !isAdmin && role === 'sekretaris_panitia';

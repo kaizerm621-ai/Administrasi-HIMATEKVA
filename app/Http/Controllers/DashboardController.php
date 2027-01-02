@@ -17,7 +17,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $activePeriod = Period::where('status', 'aktif')->first();
-        $targetYear = $activePeriod?->mulai?->year ?? now()->year;
+        $targetYear = (int) now()->year;
         $assignment = $user?->activeAssignment($activePeriod);
         $role = $user?->activeRole($activePeriod);
         $isAdminOrKetua = $user && ($user->isActiveAdmin($activePeriod) || $role === 'ketua');
@@ -82,6 +82,13 @@ class DashboardController extends Controller
             ->get()
             ->keyBy('kode_jenis');
 
+        $maxLetterUrutanByCategory = Letter::query()
+            ->whereYear('tanggal', $targetYear)
+            ->whereNotNull('urutan')
+            ->selectRaw('category_id, MAX(urutan) as max_urutan')
+            ->groupBy('category_id')
+            ->pluck('max_urutan', 'category_id');
+
         $cancelledByCategory = (clone $baseQuery)
             ->where('status', 'Dibatalkan')
             ->selectRaw('category_id, COUNT(*) as total')
@@ -106,9 +113,11 @@ class DashboardController extends Controller
 
         $letterSequences = Category::orderBy('kode')
             ->get()
-            ->map(function (Category $category) use ($sequences, $cancelledByCategory, $targetYear, $shortNames, $listNames) {
+            ->map(function (Category $category) use ($sequences, $maxLetterUrutanByCategory, $cancelledByCategory, $targetYear, $shortNames, $listNames) {
                 $seq = $sequences->get($category->kode);
-                $lastNumber = $seq?->urutan_terakhir ?? 0;
+                $seqLast = (int) ($seq?->urutan_terakhir ?? 0);
+                $letterLast = (int) ($maxLetterUrutanByCategory[$category->id] ?? 0);
+                $lastNumber = max($seqLast, $letterLast);
 
                 return [
                     'kode' => $category->kode,

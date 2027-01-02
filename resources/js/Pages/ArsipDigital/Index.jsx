@@ -218,10 +218,11 @@ export default function ArsipDigital({
 }) {
     const { auth } = usePage().props;
     const isAdmin = Boolean(
-        auth?.user?.status !== 'nonaktif' &&
-            auth?.assignment &&
-            (auth.assignment.admin === true ||
-                auth.assignment.peran === 'sekretaris_umum'),
+        auth?.is_admin ||
+            (auth?.user?.status !== 'nonaktif' &&
+                auth?.assignment &&
+                (auth.assignment.admin === true ||
+                    ['sekretaris_umum', 'sekum', 'admin'].includes(auth.assignment.peran))),
     );
     const [search, setSearch] = useState(filters.q ?? '');
     const [viewMode, setViewMode] = useState('list');

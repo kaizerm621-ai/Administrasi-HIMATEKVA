@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 const ROLE_LABELS = {
     ketua: 'Ketua',
     sekretaris_umum: 'Sekretaris Umum',
+    sekum: 'Sekretaris Umum',
     sekretaris_panitia: 'Sekretaris Panitia',
     bidang: 'Bidang',
     bendahara: 'Bendahara',
@@ -52,6 +53,18 @@ function NavIcon({ name, className = 'h-4 w-4' }) {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
             );
+        case 'template':
+            return (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+                </svg>
+            );
+        case 'log':
+            return (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            );
         default:
             return null;
     }
@@ -70,8 +83,7 @@ export default function AuthenticatedLayout({ header, children }) {
             (user?.status !== 'nonaktif' &&
                 assignment &&
                 (assignment.admin === true ||
-                    assignment.peran === 'sekretaris_umum' ||
-                    assignment.peran === 'admin')),
+                    ['sekretaris_umum', 'sekum', 'admin'].includes(assignment.peran))),
     );
     const canViewReports = isAdmin || assignment?.peran === 'ketua';
 
@@ -123,17 +135,30 @@ export default function AuthenticatedLayout({ header, children }) {
                   },
               ]
             : []),
-        ...(isAdmin
-            ? [
-                  {
-                      name: 'Organisasi',
-                      href: route('organisasi.index'),
-                      active: route().current('organisasi.*'),
-                      icon: 'organisasi',
-                  },
-              ]
-            : []),
     ];
+
+    const settingsMenu = isAdmin
+        ? [
+              {
+                  name: 'Organisasi',
+                  href: route('organisasi.index'),
+                  active: route().current('organisasi.*'),
+                  icon: 'organisasi',
+              },
+              {
+                  name: 'Template Surat',
+                  href: route('template-surat.index'),
+                  active: route().current('template-surat.*'),
+                  icon: 'template',
+              },
+              {
+                  name: 'Log Aktivitas',
+                  href: route('log-aktivitas.index'),
+                  active: route().current('log-aktivitas.*'),
+                  icon: 'log',
+              },
+          ]
+        : [];
 
     const renderNavLink = (item) => (
         <Link
@@ -249,7 +274,7 @@ export default function AuthenticatedLayout({ header, children }) {
             {/* Navigation */}
             <nav aria-label="Navigasi utama" className="relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-2 font-sans leading-6 antialiased">
                 <div>
-                    <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
+                    <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                         Menu Utama
                     </div>
                     <div className="space-y-1">
@@ -258,13 +283,24 @@ export default function AuthenticatedLayout({ header, children }) {
                 </div>
 
                 <div className="mt-5 border-t border-slate-200/70 pt-5">
-                    <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
+                    <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                         Administrasi
                     </div>
                     <div className="space-y-1">
                         {adminMenu.map(renderNavLink)}
                     </div>
                 </div>
+
+                {settingsMenu.length > 0 && (
+                    <div className="mt-5 border-t border-slate-200/70 pt-5">
+                        <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                            Pengaturan
+                        </div>
+                        <div className="space-y-1">
+                            {settingsMenu.map(renderNavLink)}
+                        </div>
+                    </div>
+                )}
             </nav>
 
             {/* Footer User Profile + Logout */}

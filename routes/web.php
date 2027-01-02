@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IncomingLetterController;
@@ -86,12 +87,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::middleware('admin')->group(function () {
-        Route::redirect('/organisasi', '/organisasi-pengaturan');
-        Route::get('/organisasi-pengaturan', [OrganizationController::class, 'index'])->name('organisasi.index');
+        Route::get('/organisasi', [OrganizationController::class, 'index'])->name('organisasi.index');
+        Route::redirect('/organisasi-pengaturan', '/organisasi');
         Route::post('/organisasi-pengaturan/members', [OrganizationController::class, 'storeMember'])->name('organisasi.members.store');
         Route::patch('/organisasi-pengaturan/members/{assignment}', [OrganizationController::class, 'updateMember'])->name('organisasi.members.update');
         Route::patch('/organisasi-pengaturan/number-format', [OrganizationController::class, 'updateNumberFormat'])->name('organisasi.format.update');
         Route::post('/organisasi-pengaturan/close-period', [OrganizationController::class, 'closePeriod'])->name('organisasi.period.close');
+
+        Route::get('/template-surat', [OrganizationController::class, 'templatesIndex'])->name('template-surat.index');
+        Route::get('/template-surat/{slug}/download', [OrganizationController::class, 'downloadSystemTemplate'])->name('template-surat.download');
+        Route::post('/template-surat/{slug}', [OrganizationController::class, 'updateSystemTemplate'])->name('template-surat.update');
+
+        Route::get('/log-aktivitas', [ActivityLogController::class, 'index'])->name('log-aktivitas.index');
     });
 });
 

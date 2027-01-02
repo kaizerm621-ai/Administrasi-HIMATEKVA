@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\IncomingLetter;
 use App\Models\Period;
 use App\Services\PrivateFileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class IncomingLetterController extends Controller
 {
@@ -48,6 +51,35 @@ class IncomingLetterController extends Controller
             'perihal' => $incoming->perihal,
         ]);
 
+        ActivityLog::record('create', 'Persuratan', "Mencatat surat masuk {$incoming->nomor_asal} dari {$incoming->pengirim}");
+
+        $webhookUrl = config('services.google_sheets.webhook_url');
+        if (! empty($webhookUrl)) {
+            $driveFolderId = config('filesystems.disks.google.folderId');
+            $linkDrive = $driveFolderId
+                ? "https://drive.google.com/drive/folders/{$driveFolderId}"
+                : route('arsip.download', ['incoming-letter', $incoming->id]);
+
+            try {
+                Http::timeout(5)->post($webhookUrl, [
+                    'arah' => 'Masuk',
+                    'nomor_surat' => $incoming->nomor_asal,
+                    'tanggal_surat' => $incoming->tanggal_terima?->toDateString() ?? $validated['tanggal_terima'],
+                    'jenis_surat' => 'Surat Masuk',
+                    'kode' => '-',
+                    'perihal' => $incoming->perihal,
+                    'tujuan' => $incoming->pengirim,
+                    'link_drive' => $linkDrive,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim data Surat Masuk ke Google Sheets webhook.', [
+                    'incoming_letter_id' => $incoming->id,
+                    'nomor_asal' => $incoming->nomor_asal,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
         return back()->with('success', [
             'variant' => 'letter',
             'title' => 'Aksi Persuratan Berhasil',
@@ -70,6 +102,8 @@ class IncomingLetterController extends Controller
         ]);
 
         $incomingLetter->delete();
+
+        ActivityLog::record('delete', 'Persuratan', "Menghapus surat masuk {$incomingLetter->nomor_asal} ({$incomingLetter->perihal})");
 
         return back()->with('success', [
             'variant' => 'letter',

@@ -189,6 +189,7 @@ function CloseIcon({ className = 'h-4 w-4' }) {
 function ToastItem({ item, onClose, onExited }) {
     const [entered, setEntered] = useState(false);
     const [leaving, setLeaving] = useState(false);
+    const [paused, setPaused] = useState(false);
     const remainingRef = useRef(AUTO_DISMISS_MS);
     const startedAtRef = useRef(0);
     const timerRef = useRef(null);
@@ -231,6 +232,7 @@ function ToastItem({ item, onClose, onExited }) {
     }, [item.leaving, item.id, onExited, clearTimer]);
 
     const pause = () => {
+        setPaused(true);
         if (timerRef.current === null) return;
         remainingRef.current = Math.max(
             400,
@@ -240,66 +242,83 @@ function ToastItem({ item, onClose, onExited }) {
     };
 
     const resume = () => {
+        setPaused(false);
         if (!item.leaving) startTimer(remainingRef.current);
     };
 
     const visible = entered && !leaving;
+    const isError = item.tone === 'error';
+    const isArchiveOrSuccess = item.tone === 'green-check' || item.variant === 'archive';
+
+    const iconWrapClass = isError
+        ? 'bg-rose-50 text-rose-600 ring-rose-200/80'
+        : isArchiveOrSuccess
+          ? 'bg-emerald-50 text-emerald-600 ring-emerald-200/80'
+          : 'bg-blue-50 text-[#2563EB] ring-blue-200/80';
+
+    const accentBarClass = isError
+        ? 'bg-rose-500'
+        : isArchiveOrSuccess
+          ? 'bg-emerald-500'
+          : 'bg-[#2563EB]';
 
     return (
         <div
-            role={item.tone === 'error' ? 'alert' : 'status'}
+            role={isError ? 'alert' : 'status'}
             onMouseEnter={pause}
             onMouseLeave={resume}
             onFocusCapture={pause}
             onBlurCapture={resume}
-            className={`pointer-events-auto relative flex w-full items-center gap-2.5 rounded-2xl bg-[#0B1120] py-3 pl-3.5 pr-2.5 shadow-[0_20px_50px_-16px_rgba(2,6,23,0.65)] ring-1 ring-white/10 transition-all duration-200 ease-out motion-reduce:transition-none sm:gap-3 sm:py-3.5 sm:pl-4 sm:pr-3 ${
+            className={`pointer-events-auto relative flex w-full items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 py-2.5 pl-3 pr-2 backdrop-blur-md shadow-[0_10px_28px_-8px_rgba(15,23,42,0.16),0_2px_6px_-1px_rgba(15,23,42,0.06)] transition-all duration-200 ease-out motion-reduce:transition-none ${
                 visible
                     ? 'translate-y-0 scale-100 opacity-100'
                     : 'translate-y-3 scale-[0.98] opacity-0 sm:translate-x-5 sm:translate-y-0'
             }`}
         >
-            {item.tone === 'green-check' ? (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22C55E] shadow-[0_6px_14px_-4px_rgba(34,197,94,0.7)]">
-                    <CheckIcon className="h-4 w-4 text-white" />
-                </span>
-            ) : item.tone === 'error' ? (
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-xs font-extrabold text-rose-400 ring-1 ring-rose-500/30">
-                    !
-                </span>
-            ) : (
-                <CheckIcon className="h-5 w-5 shrink-0 text-white" />
-            )}
+            {/* Status Icon */}
+            <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ${iconWrapClass}`}
+            >
+                {isError ? (
+                    <span className="text-[11px] font-extrabold" aria-hidden="true">
+                        !
+                    </span>
+                ) : (
+                    <CheckIcon className="h-3.5 w-3.5" />
+                )}
+            </span>
 
-            <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold leading-snug tracking-tight text-white sm:text-sm">
+            {/* Copy */}
+            <div className="min-w-0 flex-1 pr-0.5">
+                <p className="font-sans text-xs font-bold leading-4 text-slate-900">
                     {item.title}
                 </p>
                 {item.message ? (
-                    <p className="mt-0.5 text-xs leading-snug text-slate-400 sm:text-[11.5px]">
+                    <p className="mt-0.5 line-clamp-2 font-sans text-[11px] leading-snug text-slate-600">
                         {item.message}
                     </p>
                 ) : null}
             </div>
 
-            {item.closeStyle === 'plain' ? (
-                <button
-                    type="button"
-                    onClick={() => onClose(item.id)}
-                    aria-label="Tutup notifikasi"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-                >
-                    <CloseIcon className="h-4 w-4" />
-                </button>
-            ) : (
-                <button
-                    type="button"
-                    onClick={() => onClose(item.id)}
-                    aria-label="Tutup notifikasi"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-white transition hover:bg-white/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 active:scale-95"
-                >
-                    <CloseIcon className="h-4 w-4" />
-                </button>
-            )}
+            {/* Close Button */}
+            <button
+                type="button"
+                onClick={() => onClose(item.id)}
+                aria-label="Tutup notifikasi"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 active:scale-95"
+            >
+                <CloseIcon className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Auto-dismiss progress bar */}
+            <span
+                aria-hidden="true"
+                className={`absolute inset-x-0 bottom-0 h-0.5 origin-left ${accentBarClass} opacity-75`}
+                style={{
+                    animation: `toast-shrink ${AUTO_DISMISS_MS}ms linear forwards`,
+                    animationPlayState: paused ? 'paused' : 'running',
+                }}
+            />
         </div>
     );
 }
@@ -377,7 +396,7 @@ export default function ToastHost() {
         <div
             aria-live="polite"
             aria-atomic="false"
-            className="pointer-events-none fixed inset-x-3 bottom-3 z-[100] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[min(420px,calc(100vw-2.5rem))]"
+            className="pointer-events-none fixed inset-x-3 bottom-3 z-[100] flex flex-col items-stretch gap-1.5 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(340px,calc(100vw-2rem))]"
         >
             {items.map((item) => (
                 <ToastItem

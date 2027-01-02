@@ -100,7 +100,15 @@ class User extends Authenticatable
         $assignment = $this->activeAssignment($period);
 
         return $assignment !== null
-            && ($assignment->admin || $assignment->peran === 'sekretaris_umum');
+            && ($assignment->admin || in_array($assignment->peran, ['sekretaris_umum', 'sekum', 'admin'], true));
+    }
+
+    /**
+     * Alias helper for checking full Admin / Sekretaris Umum privileges.
+     */
+    public function isAdmin(?Period $period = null): bool
+    {
+        return $this->isActiveAdmin($period);
     }
 
     public function activeRole(?Period $period = null): ?string

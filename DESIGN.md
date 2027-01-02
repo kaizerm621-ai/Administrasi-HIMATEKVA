@@ -94,7 +94,7 @@ Identitas organisasi dibawa oleh logo HIMATEKVA. Area kerja memakai ground sejuk
 - Satu dunia visual terang: sidebar `#F8FAFC`, ground kerja `#F5F7FA`, permukaan `#FFFFFF`.
 - Satu aksen biru `#2563EB` untuk aksi utama dan status aktif; status lain memakai tint semantik.
 - Ringkasan angka memakai satu ledger bersambung, bukan deretan kartu KPI berulang.
-- Tab memakai segmented control konsisten di seluruh menu.
+- Tab segmented control hanya dipakai untuk penyaringan lokal bila diperlukan (tidak dipaksa di seluruh menu). Sub-modul utama (`Organisasi`, `Template Surat & Sertifikat`, `Log Aktivitas`) dibuka sebagai halaman terpisah — melalui kartu menu/tautan di halaman induk, tombol aksi di header, atau sidebar kiri — bukan dipaksa memakai tab bar horizontal (`.app-tab-bar`) berjejer di dalam area konten.
 - Angka memakai `tabular-nums`; teks UI memakai Inter, nomor/kode memakai JetBrains Mono.
 
 ## Colors
@@ -171,11 +171,11 @@ Kedalaman bersifat struktural dan lembut: bayangan selalu ber-offset vertikal po
 
 **Metric Ledger (`.app-ledger`).** Grid bersambung dengan label 12px uppercase, angka 24px extrabold `tabular-nums`, dan catatan 12px.
 
-**Segmented Tabs (`.app-tab-bar`, `.app-tab`, `.app-tab-active`).** Wadah `slate-100/80`, radius `12px`. Tab aktif putih ber-ring `slate-200/80`.
+**Segmented Tabs (`.app-tab-bar`, `.app-tab`, `.app-tab-active`).** Wadah `slate-100/80`, radius `12px`. Tab aktif putih ber-ring `slate-200/80`. Tidak dipaksa dipakai di seluruh menu; sub-modul utama (`Organisasi`, `Template Surat & Sertifikat`, `Log Aktivitas`) dibuka sebagai halaman terpisah — bisa melalui kartu menu/tautan di halaman induk, tombol aksi di header, atau sidebar kiri (tidak wajib semuanya menjadi item baru di sidebar) — bukan dipaksa memakai tab bar horizontal (`.app-tab-bar`) berjejer di dalam area konten.
 
 **Document Preview Lightbox.** Backdrop gelap layar penuh (`bg-slate-950/85 backdrop-blur-sm`). Kontainer modal wajib menggunakan tinggi pasti `h-[90vh]` (bukan hanya `max-h-[90vh]`) dengan `flex flex-col overflow-hidden`. Header dan footer menggunakan `shrink-0`, sedangkan area pratinjau dokumen menggunakan `flex-1 min-h-0` agar konten (PDF, gambar, maupun dokumen lain) tidak terpotong di berbagai ukuran layar. Header memuat tombol **Pop-out** (buka tab baru/layar penuh), **Unduh**, dan **Tutup**.
 
-**Sidebar Navigation.** Lebar `240px`, latar `#F8FAFC`, border kanan `slate-200`. Brand (logo + HIMATEKVA + FKIP) di atas, chip periode aktif, dua grup (`Menu Utama`, `Administrasi`), item aktif biru `#EFF6FF` + teks `#2563EB`, item nonaktif `slate-600`. Footer memuat avatar, nama (`line-clamp-2`), peran periode, dan tombol keluar.
+**Sidebar Navigation.** Lebar `240px`, latar `#F8FAFC`, border kanan `slate-200`. Brand (logo + HIMATEKVA + FKIP) di atas, chip periode aktif, tiga grup (`Menu Utama`, `Administrasi`, dan `Pengaturan` khusus `admin`/`sekum`) dengan label grup `12px` uppercase `slate-500`, item aktif biru `#EFF6FF` + teks `#2563EB`, item nonaktif `slate-600`. Footer memuat avatar, nama (`line-clamp-2`), peran periode, dan tombol keluar.
 
 **Status Badge (`.app-badge`).** 12px semibold berborder 1px dengan tint semantik.
 

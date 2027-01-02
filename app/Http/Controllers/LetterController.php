@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\IncomingLetter;
@@ -19,6 +20,8 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -151,17 +154,33 @@ class LetterController extends Controller
             ])
             ->values();
 
-        $numberSequences = NumberSequence::query()
-            ->orderByDesc('tahun')
-            ->orderBy('kode_jenis')
+        $activeYear = (int) now()->year;
+        $seqMap = NumberSequence::query()
+            ->where('tahun', $activeYear)
             ->get()
-            ->map(fn (NumberSequence $sequence) => [
-                'id' => $sequence->id,
-                'tahun' => $sequence->tahun,
-                'kode_jenis' => $sequence->kode_jenis,
-                'urutan_terakhir' => $sequence->urutan_terakhir,
-                'format' => $sequence->format,
-            ])
+            ->keyBy('kode_jenis');
+
+        $shortNames = [
+            'A' => 'Internal',
+            'B' => 'Eksternal',
+            'C' => 'Tugas/Mandat',
+            'D' => 'Sertifikat',
+            'E' => 'Keputusan',
+        ];
+
+        $numberSequences = collect(['A', 'B', 'C', 'D', 'E'])
+            ->map(function (string $kode) use ($seqMap, $activeYear, $shortNames) {
+                $seq = $seqMap->get($kode);
+
+                return [
+                    'id' => $seq?->id ?? $kode,
+                    'tahun' => $activeYear,
+                    'kode_jenis' => $kode,
+                    'short_name' => $shortNames[$kode] ?? $kode,
+                    'urutan_terakhir' => (int) ($seq?->urutan_terakhir ?? 0),
+                    'format' => $seq?->format ?? '',
+                ];
+            })
             ->values();
 
         $auditLogs = AuditLog::query()
@@ -189,6 +208,7 @@ class LetterController extends Controller
             'incomingLetters' => $incomingLetters,
             'templates' => $templates,
             'numberSequences' => $numberSequences,
+            'activeYear' => $activeYear,
             'categories' => Category::orderBy('kode')->get(['id', 'kode', 'nama']),
             'units' => Unit::orderBy('nama')->get(['id', 'nama', 'jenis']),
             'periods' => Period::orderByDesc('mulai')->get(['id', 'nama', 'status', 'mulai', 'selesai']),
@@ -284,6 +304,10 @@ class LetterController extends Controller
             $issuedNumber = $nomor;
         });
 
+        if ($issuedNumber) {
+            ActivityLog::record('update', 'Persuratan', "Menerbitkan nomor surat {$issuedNumber} ({$letter->perihal})");
+        }
+
         return back()->with('success', [
             'variant' => 'letter',
             'title' => 'Aksi Persuratan Berhasil',
@@ -334,17 +358,17 @@ class LetterController extends Controller
         $activePeriod = Period::where('status', 'aktif')->firstOrFail();
 
         $validated = $request->validate([
-            'jenis_surat' => ['required', 'in:undangan,permohonan,delegasi,keterangan,notulensi'],
+            'jenis_surat' => ['required', 'in:undangan,permohonan,delegasi,keterangan,notulensi,keputusan,mandat,peminjaman,tugas,terima_kasih'],
             'kode_klasifikasi' => ['nullable', 'in:A,B,C,D,E'],
             'singkatan_kegiatan' => ['nullable', 'string', 'max:50'],
             'tanggal' => ['required', 'date'],
             'lampiran' => ['nullable', 'string', 'max:100'],
             // Undangan (A)
             'nama_diundang' => ['required_if:jenis_surat,undangan', 'nullable', 'string', 'max:255'],
-            'nama_kegiatan' => ['required_if:jenis_surat,undangan,delegasi', 'nullable', 'string', 'max:255'],
-            'hari_tanggal' => ['required_if:jenis_surat,undangan,permohonan,delegasi,notulensi', 'nullable', 'string', 'max:255'],
-            'pukul' => ['required_if:jenis_surat,undangan,notulensi', 'nullable', 'string', 'max:100'],
-            'tempat' => ['required_if:jenis_surat,undangan,permohonan,delegasi,notulensi', 'nullable', 'string', 'max:255'],
+            'nama_kegiatan' => ['required_if:jenis_surat,undangan,delegasi,mandat,peminjaman,tugas,terima_kasih', 'nullable', 'string', 'max:255'],
+            'hari_tanggal' => ['required_if:jenis_surat,undangan,permohonan,delegasi,notulensi,mandat,peminjaman,tugas,terima_kasih', 'nullable', 'string', 'max:255'],
+            'pukul' => ['required_if:jenis_surat,undangan,notulensi,mandat,peminjaman,tugas', 'nullable', 'string', 'max:100'],
+            'tempat' => ['required_if:jenis_surat,undangan,permohonan,delegasi,notulensi,mandat,peminjaman,tugas,terima_kasih', 'nullable', 'string', 'max:255'],
             'nama_ketua_panitia' => ['nullable', 'string', 'max:150'],
             'nim_ketua_panitia' => ['nullable', 'string', 'max:50'],
             'nama_sekretaris_panitia' => ['nullable', 'string', 'max:150'],
@@ -353,20 +377,51 @@ class LetterController extends Controller
             'jenis_permohonan' => ['required_if:jenis_surat,permohonan', 'nullable', 'string', 'max:255'],
             'tujuan_instansi' => ['required_if:jenis_surat,permohonan', 'nullable', 'string', 'max:255'],
             'rincian_acara' => ['required_if:jenis_surat,permohonan', 'nullable', 'string', 'max:1000'],
+            // Peminjaman
+            'jenis_peminjaman' => ['required_if:jenis_surat,peminjaman', 'nullable', 'string', 'max:255'],
+            'barang_pinjaman' => ['nullable', 'array'],
+            'barang_pinjaman.*.nama_barang' => ['nullable', 'string', 'max:150'],
+            'barang_pinjaman.*.jumlah' => ['nullable', 'string', 'max:50'],
+            'barang_pinjaman.*.keterangan' => ['nullable', 'string', 'max:255'],
+            // Ucapan Terima Kasih
+            'nama_penerima' => ['required_if:jenis_surat,terima_kasih', 'nullable', 'string', 'max:255'],
+            'bentuk_dukungan' => ['required_if:jenis_surat,terima_kasih', 'nullable', 'string', 'max:500'],
             // Delegasi (C)
-            'tujuan' => ['required_if:jenis_surat,delegasi', 'nullable', 'string', 'max:255'],
+            'tujuan' => ['required_if:jenis_surat,delegasi,peminjaman', 'nullable', 'string', 'max:255'],
             'dasar_delegasi' => ['required_if:jenis_surat,delegasi', 'nullable', 'string', 'max:500'],
-            'penyelenggara' => ['required_if:jenis_surat,delegasi', 'nullable', 'string', 'max:255'],
+            'penyelenggara' => ['required_if:jenis_surat,delegasi,mandat,peminjaman,tugas,terima_kasih', 'nullable', 'string', 'max:255'],
             'delegasi' => ['nullable', 'array'],
             'delegasi.*.nama' => ['nullable', 'string', 'max:150'],
             'delegasi.*.nim' => ['nullable', 'string', 'max:50'],
             'delegasi.*.angkatan' => ['nullable', 'string', 'max:20'],
+            // Mandat
+            'penerima_mandat' => ['nullable', 'array'],
+            'penerima_mandat.*.nama_penerima' => ['nullable', 'string', 'max:150'],
+            'penerima_mandat.*.jabatan_mandat' => ['nullable', 'string', 'max:150'],
+            // Tugas
+            'petugas' => ['nullable', 'array'],
+            'petugas.*.nama_petugas' => ['nullable', 'string', 'max:150'],
+            'petugas.*.nim_petugas' => ['nullable', 'string', 'max:50'],
+            'petugas.*.jabatan_petugas' => ['nullable', 'string', 'max:150'],
             // Keterangan (D)
             'nama_lengkap' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:150'],
             'nim' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:50'],
             'jabatan' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:150'],
             'periode' => ['nullable', 'string', 'max:50'],
             'keperluan' => ['required_if:jenis_surat,keterangan', 'nullable', 'string', 'max:500'],
+            // Keputusan (SK)
+            'tentang' => ['required_if:jenis_surat,keputusan', 'nullable', 'string', 'max:255'],
+            'menimbang' => ['required_if:jenis_surat,keputusan', 'nullable', 'string', 'max:2000'],
+            'mengingat' => ['required_if:jenis_surat,keputusan', 'nullable', 'string', 'max:2000'],
+            'memperhatikan' => ['nullable', 'string', 'max:1500'],
+            'keputusan_pertama' => ['required_if:jenis_surat,keputusan', 'nullable', 'string', 'max:1500'],
+            'keputusan_kedua' => ['nullable', 'string', 'max:1500'],
+            'keputusan_ketiga' => ['nullable', 'string', 'max:1500'],
+            'judul_lampiran' => ['nullable', 'string', 'max:255'],
+            'anggota' => ['nullable', 'array'],
+            'anggota.*.nama_anggota' => ['nullable', 'string', 'max:150'],
+            'anggota.*.nim_anggota' => ['nullable', 'string', 'max:50'],
+            'anggota.*.jabatan_anggota' => ['nullable', 'string', 'max:150'],
             // Notulensi (E)
             'judul_rapat' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:255'],
             'pimpinan_rapat' => ['required_if:jenis_surat,notulensi', 'nullable', 'string', 'max:150'],
@@ -386,8 +441,13 @@ class LetterController extends Controller
         $templateConfig = [
             'undangan' => ['kode' => 'A', 'file' => 'surat-undangan.docx', 'prefix' => 'Undangan', 'default_keg' => 'UNDANGAN'],
             'permohonan' => ['kode' => 'B', 'file' => 'surat-permohonan.docx', 'prefix' => 'Permohonan', 'default_keg' => 'PERMOHONAN'],
+            'peminjaman' => ['kode' => 'B', 'file' => 'surat-peminjaman.docx', 'prefix' => 'Peminjaman', 'default_keg' => 'PINJAM'],
+            'terima_kasih' => ['kode' => 'B', 'file' => 'surat-ucapan-terima-kasih.docx', 'prefix' => 'TerimaKasih', 'default_keg' => 'TRM'],
             'delegasi' => ['kode' => 'C', 'file' => 'surat-delegasi.docx', 'prefix' => 'Delegasi', 'default_keg' => 'DELEGASI'],
+            'mandat' => ['kode' => 'C', 'file' => 'surat-mandat.docx', 'prefix' => 'Mandat', 'default_keg' => 'MANDAT'],
+            'tugas' => ['kode' => 'C', 'file' => 'surat-tugas.docx', 'prefix' => 'Tugas', 'default_keg' => 'TUGAS'],
             'keterangan' => ['kode' => 'D', 'file' => 'surat-keterangan.docx', 'prefix' => 'Keterangan', 'default_keg' => 'KET'],
+            'keputusan' => ['kode' => 'E', 'file' => 'surat-keputusan.docx', 'prefix' => 'SK', 'default_keg' => 'SK'],
             'notulensi' => ['kode' => 'E', 'file' => 'notulensi-rapat.docx', 'prefix' => 'Notulensi', 'default_keg' => 'RAPAT'],
         ][$validated['jenis_surat']];
 
@@ -491,6 +551,60 @@ class LetterController extends Controller
                 }
             }
 
+            $cloneRowConfigs = [
+                'keputusan' => [
+                    'source' => $validated['anggota'] ?? [],
+                    'filter' => 'nama_anggota',
+                    'map' => fn ($row, $idx) => [
+                        'no' => (string) ($idx + 1),
+                        'nama_anggota' => (string) ($row['nama_anggota'] ?? ''),
+                        'nim_anggota' => (string) ($row['nim_anggota'] ?? ''),
+                        'jabatan_anggota' => (string) ($row['jabatan_anggota'] ?? ''),
+                    ],
+                ],
+                'mandat' => [
+                    'source' => $validated['penerima_mandat'] ?? [],
+                    'filter' => 'nama_penerima',
+                    'map' => fn ($row, $idx) => [
+                        'no' => (string) ($idx + 1),
+                        'nama_penerima' => (string) ($row['nama_penerima'] ?? ''),
+                        'jabatan_mandat' => (string) ($row['jabatan_mandat'] ?? ''),
+                    ],
+                ],
+                'peminjaman' => [
+                    'source' => $validated['barang_pinjaman'] ?? [],
+                    'filter' => 'nama_barang',
+                    'map' => fn ($row, $idx) => [
+                        'no' => (string) ($idx + 1),
+                        'nama_barang' => (string) ($row['nama_barang'] ?? ''),
+                        'jumlah' => (string) ($row['jumlah'] ?? ''),
+                        'keterangan' => (string) ($row['keterangan'] ?? ''),
+                    ],
+                ],
+                'tugas' => [
+                    'source' => $validated['petugas'] ?? [],
+                    'filter' => 'nama_petugas',
+                    'map' => fn ($row, $idx) => [
+                        'no' => (string) ($idx + 1),
+                        'nama_petugas' => (string) ($row['nama_petugas'] ?? ''),
+                        'nim_petugas' => (string) ($row['nim_petugas'] ?? ''),
+                        'jabatan_petugas' => (string) ($row['jabatan_petugas'] ?? ''),
+                    ],
+                ],
+            ];
+
+            if (isset($cloneRowConfigs[$validated['jenis_surat']])) {
+                $cfg = $cloneRowConfigs[$validated['jenis_surat']];
+                $rows = collect($cfg['source'])
+                    ->filter(fn ($row) => ! empty(trim((string) ($row[$cfg['filter']] ?? ''))))
+                    ->values()
+                    ->map($cfg['map'])
+                    ->all();
+                if (count($rows) > 0 && in_array('no', $template->getVariables(), true)) {
+                    $template->cloneRowAndSetValues('no', $rows);
+                }
+            }
+
             $values = [
                 'kode' => $category->kode,
                 'urut' => $urut,
@@ -512,6 +626,9 @@ class LetterController extends Controller
                 'jenis_permohonan' => $validated['jenis_permohonan'] ?? '',
                 'tujuan_instansi' => $validated['tujuan_instansi'] ?? '',
                 'rincian_acara' => $validated['rincian_acara'] ?? '',
+                'jenis_peminjaman' => $validated['jenis_peminjaman'] ?? '',
+                'nama_penerima' => $validated['nama_penerima'] ?? '',
+                'bentuk_dukungan' => $validated['bentuk_dukungan'] ?? '',
                 'tujuan' => $validated['tujuan'] ?? '',
                 'dasar_delegasi' => $validated['dasar_delegasi'] ?? '',
                 'jumlah_delegasi' => (string) count($delegasiRows),
@@ -521,6 +638,14 @@ class LetterController extends Controller
                 'jabatan' => $validated['jabatan'] ?? '',
                 'periode' => $validated['periode'] ?: $activePeriod->nama,
                 'keperluan' => $validated['keperluan'] ?? '',
+                'tentang' => $validated['tentang'] ?? '',
+                'menimbang' => $validated['menimbang'] ?? '',
+                'mengingat' => $validated['mengingat'] ?? '',
+                'memperhatikan' => $validated['memperhatikan'] ?: '-',
+                'keputusan_pertama' => $validated['keputusan_pertama'] ?? '',
+                'keputusan_kedua' => $validated['keputusan_kedua'] ?: '-',
+                'keputusan_ketiga' => $validated['keputusan_ketiga'] ?: '-',
+                'judul_lampiran' => $validated['judul_lampiran'] ?: ('Lampiran SK '.$keg),
                 'judul_rapat' => $validated['judul_rapat'] ?? '',
                 'pimpinan_rapat' => $validated['pimpinan_rapat'] ?? '',
                 'nim_pimpinan' => $validated['nim_pimpinan'] ?? '-',
@@ -535,6 +660,11 @@ class LetterController extends Controller
                 'nim_sekretaris' => $nimSekretaris,
             ];
 
+            foreach ($template->getVariables() as $varName) {
+                if (array_key_exists($varName, $values)) {
+                    $template->setValue($varName, (string) $values[$varName]);
+                }
+            }
             foreach ($values as $key => $val) {
                 $template->setValue($key, (string) $val);
             }
@@ -569,16 +699,26 @@ class LetterController extends Controller
             $perihal = match ($validated['jenis_surat']) {
                 'undangan' => 'Undangan '.$validated['nama_kegiatan'],
                 'permohonan' => 'Permohonan '.$validated['jenis_permohonan'],
+                'peminjaman' => 'Peminjaman '.$validated['jenis_peminjaman'],
+                'terima_kasih' => 'Ucapan Terima Kasih - '.$validated['nama_penerima'],
                 'delegasi' => 'Surat Delegasi '.$validated['nama_kegiatan'],
+                'mandat' => 'Surat Mandat '.$validated['nama_kegiatan'],
+                'tugas' => 'Surat Tugas '.$validated['nama_kegiatan'],
                 'keterangan' => 'Surat Keterangan - '.$validated['nama_lengkap'],
+                'keputusan' => 'Surat Keputusan: '.$validated['tentang'],
                 'notulensi' => 'Notulensi Rapat: '.$validated['judul_rapat'],
             };
 
             $penerima = match ($validated['jenis_surat']) {
                 'undangan' => $validated['nama_diundang'] ?? '-',
                 'permohonan' => $validated['tujuan_instansi'] ?? '-',
+                'peminjaman' => $validated['tujuan'] ?? '-',
+                'terima_kasih' => $validated['nama_penerima'] ?? '-',
                 'delegasi' => $validated['tujuan'] ?? '-',
+                'mandat' => 'Penerima Mandat',
+                'tugas' => 'Petugas Kegiatan',
                 'keterangan' => $validated['nama_lengkap'] ?? '-',
+                'keputusan' => 'Internal HIMATEKVA',
                 'notulensi' => 'Internal HIMATEKVA',
             };
 
@@ -589,7 +729,7 @@ class LetterController extends Controller
                 'sequence_id' => $sequence->id,
                 'urutan' => $urutan,
                 'nomor' => $nomor,
-                'nama_kegiatan' => $validated['nama_kegiatan'] ?? $validated['judul_rapat'] ?? $validated['jenis_permohonan'] ?? $validated['keperluan'] ?? $perihal,
+                'nama_kegiatan' => $validated['nama_kegiatan'] ?? $validated['judul_rapat'] ?? $validated['tentang'] ?? $validated['jenis_permohonan'] ?? $validated['jenis_peminjaman'] ?? $validated['keperluan'] ?? $perihal,
                 'perihal' => $perihal,
                 'penerima' => $penerima,
                 'lampiran' => $validated['lampiran'] ?? '-',
@@ -631,6 +771,39 @@ class LetterController extends Controller
             $createdLetter = $letter;
             $createdFile = $letterFile;
         });
+
+        if ($createdLetter) {
+            ActivityLog::record('create', 'Persuratan', "Membuat surat {$createdLetter->nomor} ({$createdLetter->perihal})");
+        }
+
+        $webhookUrl = config('services.google_sheets.webhook_url');
+        if ($createdLetter && ! empty($webhookUrl)) {
+            $driveFolderId = config('filesystems.disks.google.folderId');
+            $linkDrive = $driveFolderId
+                ? "https://drive.google.com/drive/folders/{$driveFolderId}"
+                : ($createdFile
+                    ? route('persuratan.letters.files.download', [$createdLetter->id, $createdFile->id])
+                    : '');
+
+            try {
+                Http::timeout(5)->post($webhookUrl, [
+                    'arah' => 'Keluar',
+                    'nomor_surat' => $createdLetter->nomor,
+                    'tanggal_surat' => $createdLetter->tanggal?->toDateString() ?? $tanggal->toDateString(),
+                    'jenis_surat' => $validated['jenis_surat'],
+                    'kode' => $category->kode,
+                    'perihal' => $createdLetter->perihal,
+                    'tujuan' => $createdLetter->penerima,
+                    'link_drive' => $linkDrive,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim data Buku Agenda ke Google Sheets webhook.', [
+                    'letter_id' => $createdLetter->id,
+                    'nomor_surat' => $createdLetter->nomor,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         return back()
             ->with('success', [
@@ -892,6 +1065,7 @@ class LetterController extends Controller
         ]);
 
         $letter->delete();
+        ActivityLog::record('delete', 'Persuratan', 'Menghapus surat keluar '.($letter->nomor ?? $letter->perihal));
 
         return back()->with('success', [
             'variant' => 'letter',
@@ -918,6 +1092,7 @@ class LetterController extends Controller
         ]);
 
         $file->delete();
+        ActivityLog::record('delete', 'Persuratan', "Menghapus berkas surat {$filename}");
 
         return back()->with('success', [
             'variant' => 'letter',
