@@ -26,6 +26,7 @@ const QUEUE_TABS = [
 
 export default function Dashboard({
     kpis = {},
+    structureStats = {},
     targetYear = new Date().getFullYear(),
     letterSequences = [],
     letterQueue = [],
@@ -177,7 +178,7 @@ export default function Dashboard({
             </div>
 
             {/* Ringkasan angka sistem — kartu metrik terpisah */}
-            <div className="app-ledger">
+            <div className="app-ledger lg:grid-cols-5">
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Surat Diajukan</p>
                     <div className="mt-3">
@@ -209,6 +210,19 @@ export default function Dashboard({
                         <p className="app-ledger-note">{kpis.trend_label ?? 'Belum ada arsip bulan ini'}</p>
                     </div>
                 </div>
+
+                <Link
+                    href={route('struktur-organisasi.index')}
+                    className="app-ledger-cell group"
+                >
+                    <p className="app-ledger-label">Total Pengurus &amp; MPK</p>
+                    <div className="mt-3">
+                        <p className="app-ledger-value text-blue-600">{structureStats.total ?? 0}</p>
+                        <p className="app-ledger-note transition-colors group-hover:text-blue-600">
+                            {structureStats.pengurus ?? 0} Pengurus &middot; {structureStats.mpk ?? 0} MPK &middot; Lihat struktur &rarr;
+                        </p>
+                    </div>
+                </Link>
             </div>
 
             {/* Row 2: Strip Nomor Terakhir Terbit */}

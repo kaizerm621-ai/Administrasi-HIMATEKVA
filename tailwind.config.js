@@ -15,6 +15,8 @@ export default {
             fontFamily: {
                 sans: ['"Inter"', ...defaultTheme.fontFamily.sans],
                 mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
+                display: ['"Space Grotesk"', '"Inter"', ...defaultTheme.fontFamily.sans],
+                editorial: ['"Plus Jakarta Sans"', '"Inter"', ...defaultTheme.fontFamily.sans],
             },
         },
     },

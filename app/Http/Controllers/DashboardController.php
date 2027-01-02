@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Letter;
 use App\Models\NumberSequence;
+use App\Models\OrganizationStructure;
 use App\Models\Period;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -187,6 +188,18 @@ class DashboardController extends Controller
                 ];
             });
 
+        $structurePeriod = $activePeriod ?? Period::where('nama', '2026/2027')->first();
+        $pengurusCount = $structurePeriod
+            ? OrganizationStructure::where('period_id', $structurePeriod->id)
+                ->where('kategori', '!=', 'MPK')
+                ->count()
+            : 0;
+        $mpkCount = $structurePeriod
+            ? OrganizationStructure::where('period_id', $structurePeriod->id)
+                ->where('kategori', 'MPK')
+                ->count()
+            : 0;
+
         return Inertia::render('Dashboard', [
             'kpis' => [
                 'surat_diajukan' => $suratDiajukan,
@@ -194,6 +207,11 @@ class DashboardController extends Controller
                 'perlu_revisi_lewat_batas' => $perluRevisiLewatBatas,
                 'diarsipkan_bulan_ini' => $diarsipkanBulanIni,
                 'trend_label' => $trendLabel,
+            ],
+            'structureStats' => [
+                'total' => $pengurusCount + $mpkCount,
+                'pengurus' => $pengurusCount,
+                'mpk' => $mpkCount,
             ],
             'targetYear' => $targetYear,
             'letterSequences' => $letterSequences,

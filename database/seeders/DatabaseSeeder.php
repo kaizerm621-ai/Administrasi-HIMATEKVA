@@ -21,6 +21,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (Period::where('nama', '2026/2027')->exists()) {
+            $this->call(PengurusSeeder::class);
+            return;
+        }
+
         // 1. Periode aktif 2026/2027
         $period = Period::create([
             'nama' => '2026/2027',
@@ -134,5 +139,7 @@ class DatabaseSeeder extends Seeder
                 'admin' => $account['admin'],
             ]);
         }
+
+        $this->call(PengurusSeeder::class);
     }
 }

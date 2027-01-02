@@ -9,6 +9,7 @@ use App\Http\Controllers\LetterRequestController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StructureController;
 use App\Http\Controllers\TemplateController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -51,7 +52,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereIn('source', ['letter', 'incoming-letter', 'document'])
         ->name('arsip.download');
 
+    Route::get('/struktur-organisasi', [StructureController::class, 'index'])->name('struktur-organisasi.index');
+
     Route::middleware('admin')->group(function () {
+        Route::post('/struktur-organisasi', [StructureController::class, 'store'])->name('struktur-organisasi.store');
+        Route::patch('/struktur-organisasi/{member}', [StructureController::class, 'update'])->name('struktur-organisasi.update');
+        Route::delete('/struktur-organisasi/{member}', [StructureController::class, 'destroy'])->name('struktur-organisasi.destroy');
+
         Route::delete('/arsip-digital/{source}/{id}', [ArchiveController::class, 'destroy'])
             ->whereIn('source', ['letter', 'incoming-letter', 'document'])
             ->name('arsip.destroy');
@@ -86,7 +93,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/laporan-agenda/export/xlsx', [ReportController::class, 'exportXlsx'])->name('laporan.export.xlsx');
     });
 
+    Route::get('/struktur-organisasi', [StructureController::class, 'index'])->name('struktur-organisasi.index');
+
     Route::middleware('admin')->group(function () {
+        Route::post('/struktur-organisasi', [StructureController::class, 'store'])->name('struktur-organisasi.store');
+        Route::patch('/struktur-organisasi/{member}', [StructureController::class, 'update'])->name('struktur-organisasi.update');
+        Route::delete('/struktur-organisasi/{member}', [StructureController::class, 'destroy'])->name('struktur-organisasi.destroy');
+
         Route::get('/organisasi', [OrganizationController::class, 'index'])->name('organisasi.index');
         Route::redirect('/organisasi-pengaturan', '/organisasi');
         Route::post('/organisasi-pengaturan/members', [OrganizationController::class, 'storeMember'])->name('organisasi.members.store');
