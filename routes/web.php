@@ -26,6 +26,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/persuratan', [LetterController::class, 'index'])->name('persuratan.index');
+    Route::get('/persuratan/folder/{kode}', [LetterController::class, 'folder'])->name('persuratan.folder');
     Route::post('/persuratan/permintaan', [LetterRequestController::class, 'store'])->name('persuratan.requests.store');
     Route::post('/persuratan/letters/{letter}/unggah-final', [LetterController::class, 'uploadFinal'])
         ->name('persuratan.letters.upload-final');
@@ -40,6 +41,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('persuratan.templates.download');
 
     Route::get('/arsip-digital', [ArchiveController::class, 'index'])->name('arsip.index');
+    Route::get('/arsip-digital/folder/{kode}', [ArchiveController::class, 'folder'])->name('arsip.folder');
     Route::post('/arsip-digital', [ArchiveController::class, 'store'])->middleware('admin')->name('arsip.store');
     Route::get('/arsip-digital/{source}/{id}/pratinjau', [ArchiveController::class, 'preview'])
         ->whereIn('source', ['letter', 'incoming-letter', 'document'])

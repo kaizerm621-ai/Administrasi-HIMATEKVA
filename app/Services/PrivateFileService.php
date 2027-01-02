@@ -4,14 +4,25 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\Period;
+use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 class PrivateFileService
 {
+    public function diskName(): string
+    {
+        return (string) config('filesystems.archive_disk', 'local');
+    }
+
+    public function disk(): FilesystemContract
+    {
+        return Storage::disk($this->diskName());
+    }
+
     /**
-     * Catat setiap akses ( pratinjau / unduh / unggah ) keaudit_logs.
+     * Catat setiap akses (pratinjau / unduh / unggah) ke audit_logs.
      */
     public function log(string $aksi, string $objek, ?int $objekId = null, array $detail = []): AuditLog
     {
@@ -26,7 +37,7 @@ class PrivateFileService
     }
 
     /**
-     * Simpan berkas privat pada disk lokal (storage/app/private).
+     * Simpan berkas privat pada disk arsip terkonfigurasi (local / google).
      *
      * @return array{path: string, hash: string, ukuran: int, nama_asli: string}
      */
@@ -36,29 +47,41 @@ class PrivateFileService
         $extension = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin';
         $safeName = date('Ymd_His').'_'.bin2hex(random_bytes(6)).'.'.preg_replace('/[^a-zA-Z0-9]/', '', strtolower($extension));
 
-        $path = $file->storeAs($directory, $safeName, 'local');
-        $fullPath = Storage::disk('local')->path($path);
+        $realPath = $file->getRealPath();
+        $hash = $realPath ? (hash_file('sha256', $realPath) ?: sha1($originalName.$safeName)) : sha1($originalName.$safeName);
+        $size = (int) ($file->getSize() ?: ($realPath ? filesize($realPath) : 0));
+
+        $path = $this->disk()->putFileAs($directory, $file, $safeName);
 
         return [
-            'path' => $path,
-            'hash' => hash_file('sha256', $fullPath) ?: sha1($originalName.$safeName),
-            'ukuran' => (int) filesize($fullPath),
+            'path' => (string) $path,
+            'hash' => $hash,
+            'ukuran' => $size,
             'nama_asli' => $originalName,
         ];
     }
 
     /**
-     * Sajikan berkas privat secara inline (pratinjau) atau attachment (unduh).
+     * Sajikan berkas privat secara streaming (inline pratinjau atau attachment unduh).
      */
     public function serve(?string $path, string $nama, string $disposition = 'attachment'): Response
     {
-        abort_if(! $path || ! Storage::disk('local')->exists($path), 404, 'Berkas fisik tidak ditemukan pada penyimpanan privat.');
+        $disk = $this->disk();
 
-        $fullPath = Storage::disk('local')->path($path);
-        $mime = Storage::disk('local')->mimeType($path) ?: 'application/octet-stream';
+        abort_if(! $path || ! $disk->exists($path), 404, 'Berkas fisik tidak ditemukan pada penyimpanan privat.');
+
+        $mime = $disk->mimeType($path) ?: 'application/octet-stream';
         $filename = $this->safeFilename($nama);
+        $stream = $disk->readStream($path);
 
-        return response()->file($fullPath, [
+        abort_if(! is_resource($stream), 404, 'Berkas tidak dapat dibaca dari penyimpanan.');
+
+        return response()->stream(function () use ($stream): void {
+            fpassthru($stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }, 200, [
             'Content-Type' => $mime,
             'Content-Disposition' => $disposition.'; filename="'.$filename.'"',
             'X-Content-Type-Options' => 'nosniff',
@@ -73,16 +96,18 @@ class PrivateFileService
 
     public function size(?string $path): ?int
     {
-        if (! $path || ! Storage::disk('local')->exists($path)) {
+        $disk = $this->disk();
+
+        if (! $path || ! $disk->exists($path)) {
             return null;
         }
 
-        return (int) Storage::disk('local')->size($path);
+        return (int) $disk->size($path);
     }
 
     public function exists(?string $path): bool
     {
-        return (bool) $path && Storage::disk('local')->exists($path);
+        return (bool) $path && $this->disk()->exists($path);
     }
 
     public function periodSegment(?string $periodName = null): string

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Letter;
 use App\Models\Period;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -33,9 +34,13 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $activePeriod = Period::where('status', 'aktif')->first();
         $assignment = $user ? $user->activeAssignment($activePeriod) : null;
+        $pendingSuratCount = $activePeriod
+            ? Letter::where('period_id', $activePeriod->id)->where('status', 'Diajukan')->count()
+            : 0;
 
         return [
             ...parent::share($request),
+            'pendingSuratCount' => $pendingSuratCount,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

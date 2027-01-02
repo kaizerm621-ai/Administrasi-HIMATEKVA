@@ -69,7 +69,7 @@ export default function UploadFinalModal({ open, onClose, letter }) {
                                 ? form.data.berkas.name
                                 : 'Pilih PDF Hasil TTD (Basah/Elektronik) & Stempel'}
                         </span>
-                        <span className="mt-1 text-xs text-slate-500">
+                        <span className="mt-1 text-xs text-slate-600">
                             Format .PDF maksimal 15 MB &bull; Status otomatis
                             berubah ke Diarsipkan
                         </span>

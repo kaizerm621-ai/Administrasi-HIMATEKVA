@@ -15,15 +15,21 @@ export default function UploadArchiveModal({
     onClose,
     periods = [],
     categories = [],
+    defaultCategoryId = '',
+    defaultArchiveType = 'organisasi',
 }) {
     const activePeriod = periods.find((p) => p.status === 'aktif') ?? periods[0];
-    const [archiveType, setArchiveType] = useState('organisasi');
+    const closedPeriod = periods.find((p) => p.status === 'tutup');
+    const [archiveType, setArchiveType] = useState(defaultArchiveType);
     const [isDragging, setIsDragging] = useState(false);
 
     const form = useForm({
-        period_id: activePeriod?.id ?? '',
-        category_id: '',
-        jenis_dokumen: 'Proposal',
+        period_id:
+            defaultArchiveType === 'arsip_lama'
+                ? (closedPeriod?.id ?? activePeriod?.id ?? '')
+                : (activePeriod?.id ?? ''),
+        category_id: defaultCategoryId ?? '',
+        jenis_dokumen: defaultArchiveType === 'arsip_lama' ? 'Arsip Lama' : 'Proposal',
         judul: '',
         nomor_asli: '',
         klasifikasi: 'umum',
@@ -32,11 +38,14 @@ export default function UploadArchiveModal({
 
     useEffect(() => {
         if (open) {
-            setArchiveType('organisasi');
+            const isLegacy = defaultArchiveType === 'arsip_lama';
+            setArchiveType(isLegacy ? 'arsip_lama' : 'organisasi');
             form.setData({
-                period_id: activePeriod?.id ?? '',
-                category_id: '',
-                jenis_dokumen: 'Proposal',
+                period_id: isLegacy
+                    ? (closedPeriod?.id ?? activePeriod?.id ?? '')
+                    : (activePeriod?.id ?? ''),
+                category_id: defaultCategoryId ?? '',
+                jenis_dokumen: isLegacy ? 'Arsip Lama' : 'Proposal',
                 judul: '',
                 nomor_asli: '',
                 klasifikasi: 'umum',
@@ -44,7 +53,7 @@ export default function UploadArchiveModal({
             });
             form.clearErrors();
         }
-    }, [open]);
+    }, [open, defaultCategoryId, defaultArchiveType]);
 
     const handleTypeSwitch = (nextType) => {
         setArchiveType(nextType);
@@ -96,7 +105,7 @@ export default function UploadArchiveModal({
                             className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                                 archiveType === 'organisasi'
                                     ? 'bg-white text-slate-900 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-800'
+                                    : 'text-slate-600 hover:text-slate-800'
                             }`}
                         >
                             Dokumen Organisasi (Periode Aktif)
@@ -107,7 +116,7 @@ export default function UploadArchiveModal({
                             className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                                 archiveType === 'arsip_lama'
                                     ? 'bg-white text-slate-900 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-800'
+                                    : 'text-slate-600 hover:text-slate-800'
                             }`}
                         >
                             Arsip Lama
@@ -256,7 +265,7 @@ export default function UploadArchiveModal({
                                 ? form.data.berkas.name
                                 : 'Unggah Berkas Dokumen (.PDF / .DOCX)'}
                         </span>
-                        <span className="mt-1 text-xs text-slate-500">
+                        <span className="mt-1 text-xs text-slate-600">
                             Format .PDF/.DOCX maksimal 20 MB &bull; Langsung
                             berstatus Diarsipkan
                         </span>

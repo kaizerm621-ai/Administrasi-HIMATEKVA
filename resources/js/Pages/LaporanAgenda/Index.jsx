@@ -90,7 +90,7 @@ export default function LaporanAgendaIndex({
                         }
                         className="app-btn-secondary w-full sm:w-auto"
                     >
-                        <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                        <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
                         <span>Ekspor CSV</span>
@@ -111,34 +111,34 @@ export default function LaporanAgendaIndex({
                 </div>
             </div>
 
-            {/* Ringkasan angka agenda — satu ledger */}
+            {/* Ringkasan angka agenda — kartu metrik terpisah */}
             <div className="app-ledger">
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Total Nomor Terbit</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value">{kpis.total_nomor_terbit ?? 0}</p>
                         <p className="app-ledger-note">Rekapitulasi tahun berjalan</p>
                     </div>
                 </div>
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Surat Diarsipkan</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value">{kpis.surat_diarsipkan ?? 0}</p>
-                        <p className="app-ledger-note text-emerald-600">{kpis.archived_percent ?? '0,0'}% selesai &amp; final</p>
+                        <p className="app-ledger-note">{kpis.archived_percent ?? '0,0'}% selesai &amp; final</p>
                     </div>
                 </div>
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Dalam Proses / Revisi</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value">{kpis.dalam_proses_revisi ?? 0}</p>
-                        <p className="app-ledger-note text-amber-600">Menunggu persetujuan &amp; revisi</p>
+                        <p className="app-ledger-note">{(kpis.dalam_proses_revisi ?? 0) === 0 ? 'Tidak ada proses/revisi' : 'Menunggu persetujuan & revisi'}</p>
                     </div>
                 </div>
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Surat Dibatalkan</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value">{kpis.surat_dibatalkan ?? 0}</p>
-                        <p className="app-ledger-note text-rose-600">Nomor tidak dipakai ulang</p>
+                        <p className="app-ledger-note">{(kpis.surat_dibatalkan ?? 0) === 0 ? 'Tidak ada pembatalan' : 'Nomor tidak dipakai ulang'}</p>
                     </div>
                 </div>
             </div>
@@ -224,7 +224,7 @@ export default function LaporanAgendaIndex({
                 <button
                     type="button"
                     onClick={handleReset}
-                    className="inline-flex items-center justify-center gap-1.5 self-start text-xs font-medium text-slate-500 transition hover:text-slate-800 sm:self-auto"
+                    className="inline-flex items-center justify-center gap-1.5 self-start text-xs font-medium text-slate-600 transition hover:text-slate-800 sm:self-auto"
                 >
                     <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -239,21 +239,21 @@ export default function LaporanAgendaIndex({
                     <h2 className="text-sm font-bold text-slate-900">
                         Pratinjau Buku Agenda Surat ({localFilters.tahun === 'all' ? 'Semua Tahun' : localFilters.tahun})
                     </h2>
-                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600">
+                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
                         Menampilkan {displayedRows.length} dari {totalRows} baris
                     </span>
                 </div>
 
                 <div className="mt-4 hidden overflow-x-auto md:block">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-left text-sm leading-6 text-slate-700">
                         <thead>
-                            <tr className="border-b border-slate-200/80 text-[10px] font-extrabold uppercase tracking-[0.09em] text-slate-500">
-                                <th className="py-3 pr-4">No. Urut</th>
-                                <th className="px-3 py-3">Nomor Surat</th>
-                                <th className="px-3 py-3">Tanggal</th>
-                                <th className="px-3 py-3">Perihal &amp; Kegiatan</th>
-                                <th className="px-3 py-3">Jalur</th>
-                                <th className="py-3 pl-3 text-right">Status</th>
+                            <tr className="border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th className="py-3 px-4">No. Urut</th>
+                                <th className="py-3 px-4">Nomor Surat</th>
+                                <th className="py-3 px-4">Tanggal</th>
+                                <th className="py-3 px-4">Perihal &amp; Kegiatan</th>
+                                <th className="py-3 px-4">Jalur</th>
+                                <th className="py-3 px-4 text-right">Status</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -292,7 +292,7 @@ export default function LaporanAgendaIndex({
                                             >
                                                 {row.nomor}
                                             </td>
-                                            <td className="px-3 py-3.5 whitespace-nowrap text-slate-500">
+                                            <td className="px-3 py-3.5 whitespace-nowrap text-slate-600">
                                                 {row.tanggal}
                                             </td>
                                             <td className="px-3 py-3.5">
@@ -300,7 +300,7 @@ export default function LaporanAgendaIndex({
                                                     {row.perihal}
                                                 </div>
                                                 {row.nama_kegiatan && (
-                                                    <div className="mt-0.5 text-[11px] text-slate-500">
+                                                    <div className="mt-0.5 text-xs text-slate-600">
                                                         {row.nama_kegiatan}
                                                     </div>
                                                 )}
@@ -310,7 +310,7 @@ export default function LaporanAgendaIndex({
                                             </td>
                                             <td className="py-3.5 pl-3 text-right">
                                                 <span
-                                                    className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                         STATUS_BADGE_STYLES[row.status] ??
                                                         'bg-slate-100 text-slate-600'
                                                     }`}
@@ -331,7 +331,7 @@ export default function LaporanAgendaIndex({
                     {displayedRows.length === 0 ? (
                         <div className="app-empty px-4 py-8">
                             <p className="text-xs font-semibold text-slate-700">Belum ada data surat yang sesuai</p>
-                            <p className="mt-1 text-xs text-slate-500">Ubah tahun atau kata kunci filter untuk melihat catatan lain.</p>
+                            <p className="mt-1 text-xs text-slate-600">Ubah tahun atau kata kunci filter untuk melihat catatan lain.</p>
                         </div>
                     ) : (
                         displayedRows.map((row) => {
@@ -357,7 +357,7 @@ export default function LaporanAgendaIndex({
                                             </div>
                                         </div>
                                         <span
-                                            className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                            className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                 STATUS_BADGE_STYLES[row.status] ??
                                                 'bg-slate-100 text-slate-600'
                                             }`}
@@ -366,11 +366,11 @@ export default function LaporanAgendaIndex({
                                         </span>
                                     </div>
                                     {row.nama_kegiatan && (
-                                        <div className="mt-1 break-words text-[11px] text-slate-500">
+                                        <div className="mt-1 break-words text-xs text-slate-600">
                                             {row.nama_kegiatan}
                                         </div>
                                     )}
-                                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                                         <span className="font-medium tabular-nums text-slate-600">
                                             No. {row.urutan}
                                         </span>
@@ -387,7 +387,7 @@ export default function LaporanAgendaIndex({
 
                 {/* Footer Note + Pagination */}
                 <div className="mt-5 flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
                         <svg className="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>

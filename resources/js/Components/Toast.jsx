@@ -275,7 +275,7 @@ function ToastItem({ item, onClose, onExited }) {
                     {item.title}
                 </p>
                 {item.message ? (
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-400 sm:text-[11.5px]">
+                    <p className="mt-0.5 text-xs leading-snug text-slate-400 sm:text-[11.5px]">
                         {item.message}
                     </p>
                 ) : null}
@@ -286,7 +286,7 @@ function ToastItem({ item, onClose, onExited }) {
                     type="button"
                     onClick={() => onClose(item.id)}
                     aria-label="Tutup notifikasi"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                     <CloseIcon className="h-4 w-4" />
                 </button>

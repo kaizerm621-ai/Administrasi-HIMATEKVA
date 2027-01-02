@@ -43,6 +43,76 @@ const CATEGORY_BADGE_STYLES = {
     E: 'bg-violet-50 text-violet-700 border-violet-200/70',
 };
 
+const FOLDER_CARDS = [
+    {
+        key: 'A',
+        slug: 'A',
+        label: 'Internal',
+        kode: 'A',
+        badgeClass: CATEGORY_BADGE_STYLES.A,
+        subtitle: 'Undangan, pemberitahuan & rapat',
+    },
+    {
+        key: 'B',
+        slug: 'B',
+        label: 'Eksternal',
+        kode: 'B',
+        badgeClass: CATEGORY_BADGE_STYLES.B,
+        subtitle: 'Permohonan, peminjaman & kerja sama',
+    },
+    {
+        key: 'C',
+        slug: 'C',
+        label: 'Tugas/Mandat',
+        kode: 'C',
+        badgeClass: CATEGORY_BADGE_STYLES.C,
+        subtitle: 'Surat tugas & mandat delegasi',
+    },
+    {
+        key: 'D',
+        slug: 'D',
+        label: 'Sertifikat',
+        kode: 'D',
+        badgeClass: CATEGORY_BADGE_STYLES.D,
+        subtitle: 'Sertifikat kegiatan organisasi',
+    },
+    {
+        key: 'E',
+        slug: 'E',
+        label: 'Keputusan',
+        kode: 'E',
+        badgeClass: CATEGORY_BADGE_STYLES.E,
+        subtitle: 'SK kepengurusan & kepanitiaan',
+    },
+    {
+        key: 'surat_masuk',
+        slug: 'surat-masuk',
+        label: 'Surat Masuk',
+        kode: '',
+        icon: 'mail',
+        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200/70',
+        subtitle: 'Arsip surat masuk eksternal',
+    },
+    {
+        key: 'dokumen_organisasi',
+        slug: 'dokumen-organisasi',
+        label: 'Dokumen Organisasi',
+        kode: '',
+        icon: 'doc',
+        badgeClass: 'bg-teal-50 text-teal-700 border-teal-200/70',
+        subtitle: 'Proposal, LPJ, notulensi & lainnya',
+    },
+    {
+        key: 'arsip_lama',
+        slug: 'arsip-lama',
+        label: 'Arsip Lama',
+        kode: '',
+        icon: 'archive',
+        badgeClass: 'bg-amber-50 text-amber-700 border-amber-200/70',
+        subtitle: 'Arsip periode kepengurusan terdahulu',
+    },
+];
+
 const JENIS_DOKUMEN = ['LPJ', 'Proposal', 'Notulensi', 'Arsip Lama', 'Lainnya'];
 
 function formatDate(value) {
@@ -67,6 +137,7 @@ function Icon({ name, className = 'h-4 w-4' }) {
         upload: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
         grid: 'M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z',
         list: 'M4 6h16M4 12h16M4 18h16',
+        mail: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
         shield: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
         archive: 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
         doc: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
@@ -90,7 +161,7 @@ function Field({ label, error, children }) {
         <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-slate-700">{label}</span>
             {children}
-            {error && <span className="mt-1 block text-[11px] font-medium text-rose-600">{error}</span>}
+            {error && <span className="mt-1 block text-xs font-medium text-rose-600">{error}</span>}
         </label>
     );
 }
@@ -106,7 +177,7 @@ function ArchiveActions({ item, onPreview }) {
                 onClick={() => onPreview(item)}
                 className="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:flex-none sm:py-1"
             >
-                Pratinjau
+                Lihat PDF
             </button>
             <a
                 href={item.download_url}
@@ -124,6 +195,7 @@ export default function ArsipDigital({
     filters = {},
     kpis = {},
     groupCounts = {},
+    folderStats = {},
     activePeriodName = '2026/2027',
     periods = [],
     categories = [],
@@ -139,6 +211,26 @@ export default function ArsipDigital({
     const [viewMode, setViewMode] = useState('list');
     const [showUploadModal, setShowUploadModal] = useState(false);
     const [previewItem, setPreviewItem] = useState(null);
+    const [showAllView, setShowAllView] = useState(false);
+
+    const hasActiveFilter = Boolean(
+        showAllView ||
+            (filters.tab && filters.tab !== 'semua') ||
+            filters.kode ||
+            filters.q ||
+            filters.period_id ||
+            filters.klasifikasi,
+    );
+
+    const resetToFolderView = () => {
+        setShowAllView(false);
+        setSearch('');
+        router.get(
+            route('arsip.index'),
+            { tab: 'semua', q: '', period_id: '', kode: '', klasifikasi: '', page: 1 },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
 
     useEffect(() => {
         setSearch(filters.q ?? '');
@@ -236,70 +328,199 @@ export default function ArsipDigital({
                     </p>
                 </div>
 
-                {isAdmin && (
-                    <button
-                        type="button"
-                        onClick={() => setShowUploadModal(true)}
-                        className="app-btn-primary w-full sm:w-auto"
-                    >
-                        + Unggah Dokumen
-                    </button>
-                )}
-            </div>
+                <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+                    <div className="relative w-full sm:w-72">
+                        <Icon
+                            name="search"
+                            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari berkas di semua folder..."
+                            className="app-input-compact pl-9"
+                        />
+                    </div>
 
-            {/* Ringkasan angka arsip — satu ledger */}
-            <div className="app-ledger sm:grid-cols-3 xl:grid-cols-3">
-                <div className="app-ledger-cell">
-                    <p className="app-ledger-label">Total Arsip Tersedia</p>
-                    <div>
-                        <p className="app-ledger-value">{kpis.total ?? 0}</p>
-                        <p className="app-ledger-note">Seluruh berkas tercatat di sistem</p>
-                    </div>
-                </div>
-                <div className="app-ledger-cell">
-                    <p className="app-ledger-label">Arsip Periode Aktif ({activePeriodName})</p>
-                    <div>
-                        <p className="app-ledger-value">{kpis.periode_aktif ?? 0}</p>
-                        <p className="app-ledger-note text-emerald-600">Tersinkronisasi otomatis</p>
-                    </div>
-                </div>
-                <div className="app-ledger-cell">
-                    <p className="app-ledger-label">Arsip Periode Ditutup / Lama</p>
-                    <div>
-                        <p className="app-ledger-value">{kpis.periode_tutup_lama ?? 0}</p>
-                        <p className="app-ledger-note">Hanya baca</p>
-                    </div>
-                </div>
-            </div>
-
-            {/* Group Tabs */}
-            <div className="app-tab-bar">
-                {TABS.map((tab) => {
-                    const isActive = (filters.tab ?? 'semua') === tab.key;
-                    return (
+                    {isAdmin && (
                         <button
-                            key={tab.key}
                             type="button"
-                            onClick={() => applyFilters({ tab: tab.key, page: 1 })}
-                            className={`app-tab ${isActive ? 'app-tab-active' : ''}`}
+                            onClick={() => setShowUploadModal(true)}
+                            className="app-btn-primary w-full sm:w-auto"
                         >
-                            <span>{tab.label}</span>
-                            <span
-                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                                    isActive
-                                        ? 'bg-blue-50 text-blue-700'
-                                        : 'bg-slate-200/70 text-slate-500'
-                                }`}
-                            >
-                                {groupCounts[tab.key] ?? 0}
+                            + Unggah Dokumen
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* Ringkasan angka arsip — kartu metrik terpisah */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="app-ledger-cell">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#475569]">Total Arsip Tersedia</p>
+                    <div className="mt-3">
+                        <p className="font-sans text-2xl font-bold tabular-nums text-slate-900">{kpis.total ?? 0}</p>
+                        <p className="mt-1 text-xs text-[#64748B]">Seluruh berkas tercatat di sistem</p>
+                    </div>
+                </div>
+                <div className="app-ledger-cell">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#475569]">Arsip Periode Aktif ({activePeriodName})</p>
+                    <div className="mt-3">
+                        <p className="font-sans text-2xl font-bold tabular-nums text-slate-900">{kpis.periode_aktif ?? 0}</p>
+                        <p className="mt-1 text-xs text-[#64748B]">Tersinkronisasi otomatis</p>
+                    </div>
+                </div>
+                <div className="app-ledger-cell">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#475569]">Arsip Periode Ditutup / Lama</p>
+                    <div className="mt-3">
+                        <p className="font-sans text-2xl font-bold tabular-nums text-slate-900">{kpis.periode_tutup_lama ?? 0}</p>
+                        <p className="mt-1 text-xs text-[#64748B]">Hanya baca</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Folder View (Default Main Screen) */}
+            {!hasActiveFilter ? (
+                <div className="space-y-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-900">
+                                Folder Arsip Digital
+                            </h2>
+                            <p className="text-xs text-slate-500">
+                                Pilih folder kategori untuk membuka berkas arsip, atau gunakan pencarian lintas folder di atas.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowAllView(true)}
+                            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 sm:self-auto"
+                        >
+                            <span>Lihat Semua Berkas</span>
+                            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-sans text-xs font-bold tabular-nums text-slate-700">
+                                {groupCounts.semua ?? 0}
                             </span>
                         </button>
-                    );
-                })}
-            </div>
+                    </div>
 
-            {/* Table / Grid Card */}
-            <div className="overflow-hidden app-card">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {FOLDER_CARDS.map((folder) => {
+                            const stat = folderStats[folder.key] ?? {};
+                            return (
+                                <Link
+                                    key={folder.key}
+                                    href={route('arsip.folder', folder.slug)}
+                                    className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer"
+                                >
+                                    <div>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span
+                                                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-extrabold ${folder.badgeClass}`}
+                                            >
+                                                {folder.kode ? (
+                                                    folder.kode
+                                                ) : (
+                                                    <Icon name={folder.icon ?? 'doc'} className="h-4 w-4" />
+                                                )}
+                                            </span>
+                                            <span className="text-xs font-semibold text-blue-600 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5">
+                                                &rarr;
+                                            </span>
+                                        </div>
+
+                                        <h3 className="mt-4 text-sm font-bold text-slate-900 group-hover:text-blue-700">
+                                            {folder.kode ? `${folder.kode} · ${folder.label}` : folder.label}
+                                        </h3>
+                                        <p className="mt-1 text-xs text-slate-500 line-clamp-2">
+                                            {folder.subtitle}
+                                        </p>
+                                    </div>
+
+                                    <div className="mt-4 border-t border-slate-100 pt-3">
+                                        <p className="font-sans text-lg font-bold tabular-nums text-slate-900">
+                                            {stat.count ?? 0}{' '}
+                                            <span className="text-xs font-medium text-slate-500">
+                                                berkas
+                                            </span>
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] text-slate-500">
+                                            {stat.last_updated
+                                                ? `Terakhir: ${formatDate(stat.last_updated)}`
+                                                : 'Belum ada berkas'}
+                                        </p>
+                                    </div>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                </div>
+            ) : (
+                <>
+                    {/* Active Folder Toolbar */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 app-card px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <button
+                                type="button"
+                                onClick={resetToFolderView}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                            >
+                                <span>&larr;</span>
+                                <span>Semua Folder</span>
+                            </button>
+
+                            {filters.kode ? (
+                                <span
+                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${
+                                        CATEGORY_BADGE_STYLES[filters.kode] ??
+                                        'bg-slate-100 text-slate-700 border-slate-200'
+                                    }`}
+                                >
+                                    <span>{filters.kode}</span>
+                                    <span>&middot;</span>
+                                    <span>{CATEGORY_SHORT_NAMES[filters.kode] ?? filters.kode}</span>
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
+                                    {GROUP_LABELS[filters.tab] ?? 'Semua Berkas'}
+                                </span>
+                            )}
+                        </div>
+
+                        <span className="text-xs text-slate-500 tabular-nums">
+                            {pagination.total ?? items.length} berkas ditemukan
+                        </span>
+                    </div>
+
+                    {/* Group Tabs */}
+                    <div className="app-tab-bar">
+                        {TABS.map((tab) => {
+                            const isActive = (filters.tab ?? 'semua') === tab.key;
+                            return (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => applyFilters({ tab: tab.key, page: 1 })}
+                                    className={`app-tab ${isActive ? 'app-tab-active' : ''}`}
+                                >
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                                            isActive
+                                                ? 'bg-blue-50 text-blue-700'
+                                                : 'bg-slate-200/70 text-slate-600'
+                                        }`}
+                                    >
+                                        {groupCounts[tab.key] ?? 0}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Table / Grid Card */}
+                    <div className="overflow-hidden app-card">
                 {/* Filter Bar */}
                 <div className="grid grid-cols-1 gap-2.5 border-b border-slate-200/80 p-3 sm:flex sm:flex-wrap sm:items-center sm:p-4">
                     <div className="relative w-full sm:min-w-[200px] sm:flex-1">
@@ -398,15 +619,15 @@ export default function ArsipDigital({
                 ) : viewMode === 'list' && filters.tab === 'surat_keluar' ? (
                     <>
                     <div className="hidden overflow-x-auto md:block">
-                        <table className="w-full text-left text-xs">
+                        <table className="w-full text-left text-sm leading-6 text-slate-700">
                             <thead>
-                                <tr className="border-b border-slate-200/80 bg-slate-50/60 text-[10px] font-extrabold uppercase tracking-[0.09em] text-slate-500">
-                                    <th className="py-3 pl-5 pr-4">Nomor Surat</th>
-                                    <th className="px-3 py-3">Perihal</th>
-                                    <th className="px-3 py-3">Kode &middot; Jenis</th>
-                                    <th className="px-3 py-3">Periode</th>
-                                    <th className="px-3 py-3">Klasifikasi</th>
-                                    <th className="py-3 pl-3 pr-5 text-right">Aksi</th>
+                                <tr className="border-b border-slate-200/80 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th className="py-3 px-4">Nomor Surat</th>
+                                    <th className="py-3 px-4">Perihal</th>
+                                    <th className="py-3 px-4">Kode &middot; Jenis</th>
+                                    <th className="py-3 px-4">Periode</th>
+                                    <th className="py-3 px-4">Klasifikasi</th>
+                                    <th className="py-3 px-4 text-right">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -420,7 +641,7 @@ export default function ArsipDigital({
 
                                     return (
                                         <tr key={item.key} className="transition hover:bg-slate-50/70">
-                                            <td className="py-3.5 pl-5 pr-4 font-semibold text-blue-600">
+                                            <td className="py-3.5 pl-5 pr-4 font-mono text-xs font-semibold text-blue-600">
                                                 {item.nomor ?? 'Belum bernomor'}
                                             </td>
                                             <td className="px-3 py-3.5 font-semibold text-slate-900">
@@ -439,19 +660,21 @@ export default function ArsipDigital({
                                             </td>
                                             <td className="py-3.5 pl-3 pr-5 text-right">
                                                 <div className="inline-flex items-center gap-2">
-                                                    <Link
-                                                        href={item.detail_url ?? item.preview_url}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPreviewItem(item)}
                                                         className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                                                     >
-                                                        Lihat
-                                                    </Link>
+                                                        Lihat PDF
+                                                    </button>
                                                     <a
                                                         href={item.download_url}
                                                         title="Unduh berkas"
                                                         aria-label="Unduh berkas"
-                                                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-blue-200 bg-blue-50/70 text-blue-600 transition hover:bg-blue-100"
+                                                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
                                                     >
                                                         <Icon name="download" className="h-3.5 w-3.5" />
+                                                        <span>Unduh</span>
                                                     </a>
                                                 </div>
                                             </td>
@@ -482,12 +705,12 @@ export default function ArsipDigital({
                                             </p>
                                         </div>
                                         <span
-                                            className={`shrink-0 text-[11px] font-semibold ${klasifikasi.textClass}`}
+                                            className={`shrink-0 text-xs font-semibold ${klasifikasi.textClass}`}
                                         >
                                             {klasifikasi.label}
                                         </span>
                                     </div>
-                                    <p className="mt-2 text-[11px] text-slate-500">
+                                    <p className="mt-2 text-xs text-slate-600">
                                         {item.kode ? `${item.kode} · ${jenisText}` : '—'} &bull;{' '}
                                         {item.periode ?? '—'}
                                     </p>
@@ -514,15 +737,15 @@ export default function ArsipDigital({
                 ) : viewMode === 'list' ? (
                     <>
                     <div className="hidden overflow-x-auto md:block">
-                        <table className="w-full text-left text-xs">
+                        <table className="w-full text-left text-sm leading-6 text-slate-700">
                             <thead>
-                                <tr className="border-b border-slate-200/80 bg-slate-50/60 text-[10px] font-extrabold uppercase tracking-[0.09em] text-slate-500">
-                                    <th className="py-3 pl-5 pr-4">Nomor / Kode</th>
-                                    <th className="px-3 py-3">Perihal Dokumen</th>
-                                    <th className="px-3 py-3">Periode / Kelompok</th>
-                                    <th className="px-3 py-3">Klasifikasi</th>
-                                    <th className="px-3 py-3">Tanggal / Berkas</th>
-                                    <th className="py-3 pl-3 pr-5 text-right">Aksi</th>
+                                <tr className="border-b border-slate-200/80 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th className="py-3 px-4">Nomor / Kode</th>
+                                    <th className="py-3 px-4">Perihal Dokumen</th>
+                                    <th className="py-3 px-4">Periode / Kelompok</th>
+                                    <th className="py-3 px-4">Klasifikasi</th>
+                                    <th className="py-3 px-4">Tanggal / Berkas</th>
+                                    <th className="py-3 px-4 text-right">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -565,7 +788,7 @@ export default function ArsipDigital({
                                                     {klasifikasi.label}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-3.5 text-slate-500">
+                                            <td className="px-3 py-3.5 text-slate-600">
                                                 {formatDate(item.tanggal)}
                                                 {item.berkas_ukuran
                                                     ? ` • ${formatSize(item.berkas_ukuran)}`
@@ -603,7 +826,7 @@ export default function ArsipDigital({
                                             <div className="flex flex-wrap items-center gap-1.5">
                                                 {item.kode ? (
                                                     <span
-                                                        className={`inline-flex h-5 min-w-5 items-center justify-center rounded-md border px-1.5 text-[10px] font-extrabold ${
+                                                        className={`inline-flex h-5 min-w-5 items-center justify-center rounded-md border px-1.5 text-xs font-extrabold ${
                                                             CATEGORY_BADGE_STYLES[item.kode] ??
                                                             'bg-slate-100 text-slate-700 border-slate-200'
                                                         }`}
@@ -620,12 +843,12 @@ export default function ArsipDigital({
                                             </p>
                                         </div>
                                         <span
-                                            className={`shrink-0 text-[11px] font-semibold ${klasifikasi.textClass}`}
+                                            className={`shrink-0 text-xs font-semibold ${klasifikasi.textClass}`}
                                         >
                                             {klasifikasi.label}
                                         </span>
                                     </div>
-                                    <p className="mt-2 text-[11px] text-slate-500">
+                                    <p className="mt-2 text-xs text-slate-600">
                                         <span
                                             className={
                                                 isArsipLama ? 'font-semibold text-amber-600' : ''
@@ -659,10 +882,10 @@ export default function ArsipDigital({
                             return (
                                 <div
                                     key={item.key}
-                                    className="flex flex-col justify-between app-card p-5 transition hover:border-blue-200 hover:shadow-sm"
+                                    className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer"
                                 >
                                     <div>
-                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                                             <span className="break-words text-blue-600">
                                                 {item.nomor ?? item.kode ?? 'Tanpa nomor'}
                                             </span>
@@ -682,7 +905,7 @@ export default function ArsipDigital({
                                             {item.perihal}
                                         </p>
 
-                                        <p className="mt-1.5 text-[11px] text-slate-500">
+                                        <p className="mt-1.5 text-xs text-slate-600">
                                             {item.periode ?? '—'} &bull; {formatDate(item.tanggal)} &bull;{' '}
                                             {item.berkas_ext ?? 'PDF'}{' '}
                                             {item.berkas_ukuran ? formatSize(item.berkas_ukuran) : ''}
@@ -712,7 +935,7 @@ export default function ArsipDigital({
 
                 {/* Footer: Audit Note + Pagination */}
                 <div className="flex flex-col gap-3 border-t border-slate-200/80 bg-slate-50/50 p-4 sm:px-5 sm:py-3.5 lg:flex-row lg:items-center lg:justify-between">
-                    <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
+                    <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
                         <Icon name="shield" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                         <span>
                             Semua akses pratinjau dan unduhan berkas privat tercatat otomatis pada Log Audit (hanya
@@ -721,7 +944,7 @@ export default function ArsipDigital({
                     </p>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-xs text-slate-400">
                             {pagination.total
                                 ? `Menampilkan ${pagination.from ?? 1}–${pagination.to ?? pagination.total} dari ${pagination.total}`
                                 : '0 arsip'}
@@ -732,14 +955,14 @@ export default function ArsipDigital({
                                     type="button"
                                     disabled={activePage <= 1}
                                     onClick={() => applyFilters({ page: activePage - 1 })}
-                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
+                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                                     aria-label="Halaman sebelumnya"
                                 >
                                     &lsaquo;
                                 </button>
                                 {pageItems.map((page) =>
                                     typeof page === 'string' ? (
-                                        <span key={page} className="px-1 text-[11px] text-slate-400">
+                                        <span key={page} className="px-1 text-xs text-slate-400">
                                             &hellip;
                                         </span>
                                     ) : (
@@ -747,7 +970,7 @@ export default function ArsipDigital({
                                             key={page}
                                             type="button"
                                             onClick={() => applyFilters({ page })}
-                                            className={`min-w-7 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                                            className={`min-w-7 rounded-lg border px-2 py-1 text-xs font-semibold transition ${
                                                 page === activePage
                                                     ? 'app-tab-active'
                                                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
@@ -761,7 +984,7 @@ export default function ArsipDigital({
                                     type="button"
                                     disabled={activePage >= lastPage}
                                     onClick={() => applyFilters({ page: activePage + 1 })}
-                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
+                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                                     aria-label="Halaman berikutnya"
                                 >
                                     &rsaquo;
@@ -771,6 +994,8 @@ export default function ArsipDigital({
                     </div>
                 </div>
             </div>
+                </>
+            )}
 
             <UploadArchiveModal
                 open={showUploadModal}

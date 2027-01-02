@@ -43,7 +43,7 @@ export default function DocumentPreviewModal({ open, onClose, item }) {
             <div className="space-y-4">
                 {/* Viewer / Info Area */}
                 <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50/70 p-6 text-center">
-                    <p className="break-all font-mono text-sm font-bold text-blue-700">
+                    <p className="break-all font-sans text-sm font-bold text-blue-700">
                         {displayFileName}
                     </p>
                     <p className="mt-2 text-xs font-medium text-slate-700">
@@ -51,7 +51,7 @@ export default function DocumentPreviewModal({ open, onClose, item }) {
                         {klasifikasiLabel} &bull; {formatDate(item.tanggal)}
                         {sizeText ? ` (${sizeText})` : ''}
                     </p>
-                    <p className="mt-1.5 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-slate-600">
                         Pratinjau PDF Privat (Hak akses diverifikasi &bull;
                         Tercatat otomatis di Log Audit)
                     </p>

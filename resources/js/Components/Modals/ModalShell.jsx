@@ -30,7 +30,7 @@ export default function ModalShell({
                 onClick={onClose}
             />
             <div
-                className={`relative w-full ${maxWidth} app-card p-6 shadow-[0_24px_60px_-24px_rgba(15,35,87,0.45)]`}
+                className={`relative w-full ${maxWidth} app-card p-6 shadow-[0_24px_60px_-24px_rgba(15,35,87,0.45)] motion-safe:animate-[modal-pop_150ms_ease-out]`}
             >
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -38,13 +38,13 @@ export default function ModalShell({
                             {title}
                         </h3>
                         {subtitle && (
-                            <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+                            <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p>
                         )}
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-semibold text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-semibold text-slate-600 transition hover:bg-slate-200 hover:text-slate-800"
                         aria-label="Tutup modal"
                     >
                         &times;

@@ -153,7 +153,7 @@ export default function AddMemberModal({
                         Berikan Hak Admin Periode Ini (Minimal 2 Admin Aktif)
                     </span>
                     <span
-                        className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
+                        className={`rounded-md px-2 py-0.5 font-sans text-xs font-bold ${
                             form.data.admin
                                 ? 'bg-blue-600 text-white'
                                 : 'bg-slate-200 text-slate-600'

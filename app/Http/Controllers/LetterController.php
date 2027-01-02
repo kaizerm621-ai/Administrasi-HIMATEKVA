@@ -29,6 +29,27 @@ class LetterController extends Controller
 
     public function index(Request $request): Response
     {
+        return Inertia::render('Persuratan/Index', [
+            ...$this->buildPersuratanProps($request),
+            'activeFolderKode' => null,
+        ]);
+    }
+
+    public function folder(Request $request, string $kode): Response
+    {
+        $upper = strtoupper($kode);
+        if (! in_array($upper, ['A', 'B', 'C', 'D', 'E', 'ALL'], true)) {
+            abort(404);
+        }
+
+        return Inertia::render('Persuratan/Index', [
+            ...$this->buildPersuratanProps($request, $upper === 'ALL' ? null : $upper),
+            'activeFolderKode' => $upper,
+        ]);
+    }
+
+    private function buildPersuratanProps(Request $request, ?string $folderKode = null): array
+    {
         $user = $request->user();
         $activePeriod = Period::where('status', 'aktif')->first();
         $sekretarisUmum = $activePeriod ? $this->sekretarisUmumFor($activePeriod->id) : null;
@@ -45,6 +66,9 @@ class LetterController extends Controller
                 'files',
                 'statusHistories.user',
             ])
+            ->when($folderKode, function ($q) use ($folderKode) {
+                $q->whereHas('category', fn ($cat) => $cat->where('kode', $folderKode));
+            })
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->get()
@@ -154,7 +178,7 @@ class LetterController extends Controller
             $selectedId = $letters->first()['id'] ?? null;
         }
 
-        return Inertia::render('Persuratan/Index', [
+        return [
             'letters' => $letters,
             'letterRequests' => $letterRequests,
             'incomingLetters' => $incomingLetters,
@@ -166,7 +190,7 @@ class LetterController extends Controller
             'auditLogs' => $auditLogs,
             'canManage' => (bool) $request->user()?->isActiveAdmin(),
             'selectedLetterId' => $selectedId,
-        ]);
+        ];
     }
 
     /**

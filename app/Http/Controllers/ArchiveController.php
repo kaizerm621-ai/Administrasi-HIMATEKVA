@@ -46,6 +46,30 @@ class ArchiveController extends Controller
             'arsip_lama' => $items->where('group', 'arsip_lama')->count(),
         ];
 
+        $folderStats = collect(['A', 'B', 'C', 'D', 'E'])->mapWithKeys(function (string $kode) use ($items) {
+            $matched = $items->where('group', 'surat_keluar')->where('kode', $kode);
+
+            return [
+                $kode => [
+                    'count' => $matched->count(),
+                    'last_updated' => $matched->pluck('tanggal')->filter()->max(),
+                ],
+            ];
+        })->merge([
+            'surat_masuk' => [
+                'count' => $items->where('group', 'surat_masuk')->count(),
+                'last_updated' => $items->where('group', 'surat_masuk')->pluck('tanggal')->filter()->max(),
+            ],
+            'dokumen_organisasi' => [
+                'count' => $items->where('group', 'dokumen_organisasi')->count(),
+                'last_updated' => $items->where('group', 'dokumen_organisasi')->pluck('tanggal')->filter()->max(),
+            ],
+            'arsip_lama' => [
+                'count' => $items->where('group', 'arsip_lama')->count(),
+                'last_updated' => $items->where('group', 'arsip_lama')->pluck('tanggal')->filter()->max(),
+            ],
+        ])->all();
+
         $filters = [
             'tab' => in_array($request->input('tab'), ['semua', 'surat_keluar', 'surat_masuk', 'dokumen_organisasi', 'arsip_lama'], true)
                 ? $request->input('tab') : 'semua',
@@ -117,10 +141,157 @@ class ArchiveController extends Controller
             'filters' => $filters,
             'kpis' => $kpis,
             'groupCounts' => $groupCounts,
+            'folderStats' => $folderStats,
             'activePeriodName' => $activePeriod?->nama ?? '2026/2027',
             'periods' => Period::orderByDesc('mulai')->get(['id', 'nama', 'status', 'mulai', 'selesai']),
             'categories' => Category::orderBy('kode')->get(['id', 'kode', 'nama']),
         ]);
+    }
+
+    public function folder(Request $request, string $kode): Response
+    {
+        $folderMeta = $this->resolveFolderMeta($kode);
+        if (! $folderMeta) {
+            abort(404);
+        }
+
+        $authorizedItems = $this->archiveItems()->filter(function (array $item) {
+            return $this->files->canAccessClassification(
+                $item['klasifikasi'] ?? 'umum',
+                $item['owner_id'] ?? null,
+                $item['unit_id'] ?? null,
+            );
+        })->values();
+
+        $folderItems = $authorizedItems->filter(function (array $item) use ($folderMeta) {
+            if ($item['group'] !== $folderMeta['group']) {
+                return false;
+            }
+            if ($folderMeta['kode'] !== '' && $item['kode'] !== $folderMeta['kode']) {
+                return false;
+            }
+
+            return true;
+        })->values();
+
+        $filters = [
+            'q' => trim((string) $request->input('q', '')),
+            'period_id' => $request->input('period_id', ''),
+            'klasifikasi' => $request->input('klasifikasi', ''),
+        ];
+
+        $filtered = $folderItems->filter(function (array $item) use ($filters) {
+            if ($filters['period_id'] !== '' && (string) $item['period_id'] !== (string) $filters['period_id']) {
+                return false;
+            }
+
+            if ($filters['klasifikasi'] !== '' && $item['klasifikasi'] !== $filters['klasifikasi']) {
+                return false;
+            }
+
+            if ($filters['q'] !== '') {
+                $q = Str::lower($filters['q']);
+                $haystack = Str::lower(implode(' ', array_filter([
+                    $item['nomor'],
+                    $item['kode'],
+                    $item['perihal'],
+                    $item['keterangan'],
+                    $item['periode'],
+                    $item['berkas'],
+                    $item['jenis_dokumen'],
+                ])));
+
+                if (! str_contains($haystack, $q)) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        $perPage = 10;
+        $page = max(1, (int) $request->input('page', 1));
+        $paginator = new LengthAwarePaginator(
+            $filtered->slice(($page - 1) * $perPage, $perPage)->values(),
+            $filtered->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return Inertia::render('ArsipDigital/Folder', [
+            'folder' => [
+                ...$folderMeta,
+                'total_count' => $folderItems->count(),
+            ],
+            'items' => $paginator->items(),
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem(),
+                'to' => $paginator->lastItem(),
+            ],
+            'filters' => $filters,
+            'periods' => Period::orderByDesc('mulai')->get(['id', 'nama', 'status', 'mulai', 'selesai']),
+            'categories' => Category::orderBy('kode')->get(['id', 'kode', 'nama']),
+        ]);
+    }
+
+    private function resolveFolderMeta(string $rawKode): ?array
+    {
+        $upper = strtoupper($rawKode);
+        $letterFolders = [
+            'A' => ['title' => 'A · Internal', 'subtitle' => 'Surat keluar internal: undangan, pemberitahuan & rapat'],
+            'B' => ['title' => 'B · Eksternal', 'subtitle' => 'Surat keluar eksternal: permohonan, peminjaman & kerja sama'],
+            'C' => ['title' => 'C · Tugas/Mandat', 'subtitle' => 'Surat tugas & mandat delegasi kegiatan'],
+            'D' => ['title' => 'D · Sertifikat', 'subtitle' => 'Sertifikat kegiatan organisasi'],
+            'E' => ['title' => 'E · Keputusan', 'subtitle' => 'Surat Keputusan (SK) kepengurusan & kepanitiaan'],
+        ];
+
+        if (isset($letterFolders[$upper])) {
+            $categoryId = Category::where('kode', $upper)->value('id');
+
+            return [
+                'slug' => $upper,
+                'kode' => $upper,
+                'group' => 'surat_keluar',
+                'title' => $letterFolders[$upper]['title'],
+                'subtitle' => $letterFolders[$upper]['subtitle'],
+                'category_id' => $categoryId,
+            ];
+        }
+
+        $normalized = strtolower(str_replace('_', '-', $rawKode));
+        $specialFolders = [
+            'surat-masuk' => [
+                'slug' => 'surat-masuk',
+                'kode' => '',
+                'group' => 'surat_masuk',
+                'title' => 'Surat Masuk',
+                'subtitle' => 'Arsip surat masuk dari instansi / eksternal',
+                'category_id' => null,
+            ],
+            'dokumen-organisasi' => [
+                'slug' => 'dokumen-organisasi',
+                'kode' => '',
+                'group' => 'dokumen_organisasi',
+                'title' => 'Dokumen Organisasi',
+                'subtitle' => 'Proposal, LPJ, notulensi, dan dokumen periode aktif',
+                'category_id' => null,
+            ],
+            'arsip-lama' => [
+                'slug' => 'arsip-lama',
+                'kode' => '',
+                'group' => 'arsip_lama',
+                'title' => 'Arsip Lama',
+                'subtitle' => 'Arsip periode kepengurusan sebelumnya (hanya baca)',
+                'category_id' => null,
+            ],
+        ];
+
+        return $specialFolders[$normalized] ?? null;
     }
 
     public function store(Request $request): RedirectResponse

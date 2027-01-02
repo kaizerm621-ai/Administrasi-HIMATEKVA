@@ -149,7 +149,7 @@ export default function OrganisasiIndex({
                         onClick={() => setShowAuditModal(true)}
                         className="app-btn-secondary w-full sm:w-auto"
                     >
-                        <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                        <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                         </svg>
                         <span>Lihat Log Audit</span>
@@ -193,14 +193,14 @@ export default function OrganisasiIndex({
                     </div>
 
                     <div className="mt-5 hidden overflow-x-auto md:block">
-                        <table className="w-full text-left text-xs">
+                        <table className="w-full text-left text-sm leading-6 text-slate-700">
                             <thead>
-                                <tr className="border-b border-slate-200/80 text-[10px] font-extrabold uppercase tracking-[0.09em] text-slate-500">
-                                    <th className="py-3 pr-4">Nama &amp; Email Pribadi</th>
-                                    <th className="px-3 py-3">Peran</th>
-                                    <th className="px-3 py-3">Hak Admin</th>
-                                    <th className="px-3 py-3">Status</th>
-                                    <th className="py-3 pl-3 text-right">Aksi</th>
+                                <tr className="border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th className="py-3 px-4">Nama &amp; Email Pribadi</th>
+                                    <th className="py-3 px-4">Peran</th>
+                                    <th className="py-3 px-4">Hak Admin</th>
+                                    <th className="py-3 px-4">Status</th>
+                                    <th className="py-3 px-4 text-right">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -227,7 +227,7 @@ export default function OrganisasiIndex({
                                                     <div className="font-semibold text-slate-900">
                                                         {member.name}
                                                     </div>
-                                                    <div className="mt-0.5 text-[11px] text-slate-500">
+                                                    <div className="mt-0.5 text-xs text-slate-600">
                                                         {member.email}
                                                     </div>
                                                 </td>
@@ -237,7 +237,7 @@ export default function OrganisasiIndex({
                                                 </td>
                                                 <td className="px-3 py-3.5">
                                                     {isMemberAdmin ? (
-                                                        <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                                                        <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
                                                             Admin Aktif
                                                         </span>
                                                     ) : (
@@ -248,7 +248,7 @@ export default function OrganisasiIndex({
                                                 </td>
                                                 <td className="px-3 py-3.5">
                                                     <span
-                                                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                             member.status ===
                                                             'aktif'
                                                                 ? 'bg-emerald-50 text-emerald-700'
@@ -284,7 +284,7 @@ export default function OrganisasiIndex({
                         {assignments.length === 0 ? (
                             <div className="app-empty px-4 py-8">
                                 <p className="text-xs font-semibold text-slate-700">Belum ada penugasan pengurus pada periode aktif</p>
-                                <p className="mt-1 text-xs text-slate-500">Tambahkan pengurus untuk mulai mendistribusikan peran periode ini.</p>
+                                <p className="mt-1 text-xs text-slate-600">Tambahkan pengurus untuk mulai mendistribusikan peran periode ini.</p>
                             </div>
                         ) : (
                             assignments.map((member) => {
@@ -300,12 +300,12 @@ export default function OrganisasiIndex({
                                                 <div className="break-words text-xs font-semibold text-slate-900">
                                                     {member.name}
                                                 </div>
-                                                <div className="break-all text-[11px] text-slate-500">
+                                                <div className="break-all text-xs text-slate-600">
                                                     {member.email}
                                                 </div>
                                             </div>
                                             <span
-                                                className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                                className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                     member.status === 'aktif'
                                                         ? 'bg-emerald-50 text-emerald-700'
                                                         : 'bg-rose-50 text-rose-600'
@@ -314,7 +314,7 @@ export default function OrganisasiIndex({
                                                 {member.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
                                             </span>
                                         </div>
-                                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                                             <div className="flex flex-wrap items-center gap-1.5 text-slate-600">
                                                 <span className="font-medium">
                                                     {ROLE_LABELS[member.peran] ?? member.peran}
@@ -339,7 +339,7 @@ export default function OrganisasiIndex({
                         )}
                     </div>
 
-                    <div className="mt-5 flex items-start gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-500">
+                    <div className="mt-5 flex items-start gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
                         <svg className="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
@@ -364,17 +364,17 @@ export default function OrganisasiIndex({
                                         <span className="text-xs font-bold text-slate-900">
                                             Periode {activePeriodData.nama}
                                         </span>
-                                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold uppercase text-emerald-700">
                                             Aktif
                                         </span>
                                     </div>
-                                    <p className="mt-1 text-[11px] text-slate-500">
+                                    <p className="mt-1 text-xs text-slate-600">
                                         {activePeriodData.mulai} s.d.{' '}
                                         {activePeriodData.selesai}
                                     </p>
                                 </div>
                             ) : (
-                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-500">
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
                                     Tidak ada periode aktif saat ini.
                                 </div>
                             )}
@@ -390,7 +390,7 @@ export default function OrganisasiIndex({
                                         </svg>
                                         <span>Periode {period.nama}</span>
                                     </div>
-                                    <span className="rounded-md bg-slate-200/70 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                    <span className="rounded-md bg-slate-200/70 px-2 py-0.5 text-xs font-semibold text-slate-600">
                                         DITUTUP &bull; Hanya baca
                                     </span>
                                 </div>
@@ -399,7 +399,7 @@ export default function OrganisasiIndex({
 
                         {/* Checklist */}
                         <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
-                            <div className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-slate-500">
+                            <div className="text-xs font-extrabold uppercase tracking-[0.09em] text-slate-600">
                                 Checklist Tutup Periode
                             </div>
 
@@ -513,14 +513,14 @@ export default function OrganisasiIndex({
                             {activeFormat}
                         </div>
 
-                        <div className="mt-3 text-[11px] text-slate-500">
+                        <div className="mt-3 text-xs text-slate-600">
                             <div>Contoh hasil penomoran:</div>
                             <div className="mt-1 font-semibold text-blue-600 break-all">
                                 A.046/PELANTIKAN/HIMATEKVA/FKIP-UNSULBAR/X/{targetYear}
                             </div>
                         </div>
 
-                        <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-500">
+                        <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
                             Urutan nomor direset tiap tahun per kode (A–E). Revisi mempertahankan nomor; nomor batal tidak dipakai ulang.
                         </div>
                     </div>

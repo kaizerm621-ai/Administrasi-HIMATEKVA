@@ -103,7 +103,7 @@ export default function AuditLogDrawer({ open, onClose, auditLogs = [] }) {
                     {/* Audit Log Cards */}
                     <div className="space-y-3">
                         {filteredLogs.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-xs text-slate-500">
+                            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-xs text-slate-600">
                                 Belum ada log aktivitas audit yang sesuai filter.
                             </div>
                         ) : (
@@ -117,7 +117,7 @@ export default function AuditLogDrawer({ open, onClose, auditLogs = [] }) {
                                             {log?.aksi ?? 'Aktivitas'}{' '}
                                             {log?.objek ? `(${log.objek})` : ''}
                                         </span>
-                                        <span className="font-medium text-slate-500">
+                                        <span className="font-medium text-slate-600">
                                             &bull; {log?.waktu ?? '—'}
                                         </span>
                                     </div>

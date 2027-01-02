@@ -154,7 +154,7 @@ export default function Dashboard({
                             aria-label="Cari nomor surat atau perihal"
                             aria-describedby="search-shortcut"
                         />
-                        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400" id="search-shortcut">
+                        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-semibold text-slate-400" id="search-shortcut">
                             ⌘K
                         </kbd>
                     </div>
@@ -174,11 +174,11 @@ export default function Dashboard({
                 </div>
             </div>
 
-            {/* Ringkasan angka sistem — satu ledger, bukan kartu metrik berulang */}
+            {/* Ringkasan angka sistem — kartu metrik terpisah */}
             <div className="app-ledger">
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Surat Diajukan</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value">{kpis.surat_diajukan ?? 0}</p>
                         <p className="app-ledger-note">Antrean Sekretaris Umum</p>
                     </div>
@@ -186,7 +186,7 @@ export default function Dashboard({
 
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Surat Bernomor</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value">{kpis.surat_bernomor ?? 0}</p>
                         <p className="app-ledger-note">Menunggu TTD &amp; berkas final</p>
                     </div>
@@ -194,15 +194,15 @@ export default function Dashboard({
 
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Perlu Revisi</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value text-rose-600">{kpis.perlu_revisi ?? 0}</p>
-                        <p className="app-ledger-note text-amber-600">{kpis.dari_waktu ?? ''}</p>
+                        <p className="app-ledger-note">{(kpis.perlu_revisi ?? 0) === 0 ? 'Tidak ada revisi' : (kpis.dari_waktu || 'Perlu ditindaklanjuti')}</p>
                     </div>
                 </div>
 
                 <div className="app-ledger-cell">
                     <p className="app-ledger-label">Diarsipkan Bulan Ini</p>
-                    <div>
+                    <div className="mt-3">
                         <p className="app-ledger-value">{kpis.diarsipkan_bulan_ini ?? 0}</p>
                         <p className="app-ledger-note">{kpis.trend_label ?? 'Belum ada arsip bulan ini'}</p>
                     </div>
@@ -231,7 +231,7 @@ export default function Dashboard({
                                 >
                                     {seq.formatted_last}
                                 </span>
-                                <span className="text-slate-500">
+                                <span className="text-slate-600">
                                     {seq.short_name}
                                 </span>
                             </div>
@@ -259,10 +259,10 @@ export default function Dashboard({
                         {!isKetua && (
                             <Link
                                 href={route('persuratan.index', { aksi: 'buat-permintaan' })}
-                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 transition hover:border-blue-200 hover:bg-blue-50/40"
+                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 hover:bg-blue-50/40 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105">
                                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                         </svg>
@@ -271,12 +271,12 @@ export default function Dashboard({
                                         <div className="text-xs font-bold text-slate-900">
                                             Buat Permintaan Surat
                                         </div>
-                                        <div className="text-[11px] text-slate-500">
+                                        <div className="text-xs text-slate-600">
                                             Ajukan draf surat baru (A–E)
                                         </div>
                                     </div>
                                 </div>
-                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600">
+                                <span className="text-slate-400 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1 group-hover:text-blue-600">
                                     &rsaquo;
                                 </span>
                             </Link>
@@ -285,10 +285,10 @@ export default function Dashboard({
                         {isAdmin && (
                             <Link
                                 href={route('arsip.index')}
-                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 transition hover:border-amber-200 hover:bg-amber-50/40"
+                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 hover:bg-amber-50/40 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105">
                                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                                         </svg>
@@ -297,12 +297,12 @@ export default function Dashboard({
                                         <div className="text-xs font-bold text-slate-900">
                                             Catat Surat Masuk
                                         </div>
-                                        <div className="text-[11px] text-slate-500">
+                                        <div className="text-xs text-slate-600">
                                             Input arsip tanpa disposisi
                                         </div>
                                     </div>
                                 </div>
-                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-amber-600">
+                                <span className="text-slate-400 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1 group-hover:text-amber-600">
                                     &rsaquo;
                                 </span>
                             </Link>
@@ -311,10 +311,10 @@ export default function Dashboard({
                         {(isAdmin || isPanitia) && (
                             <Link
                                 href={route('persuratan.index', { status: 'Bernomor' })}
-                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 transition hover:border-emerald-200 hover:bg-emerald-50/40"
+                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 hover:bg-emerald-50/40 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105">
                                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                                         </svg>
@@ -323,12 +323,12 @@ export default function Dashboard({
                                         <div className="text-xs font-bold text-slate-900">
                                             Unggah Berkas Final
                                         </div>
-                                        <div className="text-[11px] text-slate-500">
+                                        <div className="text-xs text-slate-600">
                                             PDF hasil TTD &amp; stempel
                                         </div>
                                     </div>
                                 </div>
-                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-600">
+                                <span className="text-slate-400 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1 group-hover:text-emerald-600">
                                     &rsaquo;
                                 </span>
                             </Link>
@@ -337,10 +337,10 @@ export default function Dashboard({
                         {canViewReports && (
                             <Link
                                 href={route('laporan.index', { kode: null, tahun: targetYear })}
-                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 transition hover:border-slate-300 hover:bg-slate-50"
+                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 hover:bg-slate-50 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105">
                                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                         </svg>
@@ -349,12 +349,12 @@ export default function Dashboard({
                                         <div className="text-xs font-bold text-slate-900">
                                             Ekspor Laporan Agenda
                                         </div>
-                                        <div className="text-[11px] text-slate-500">
+                                        <div className="text-xs text-slate-600">
                                             Unduh format CSV / XLSX
                                         </div>
                                     </div>
                                 </div>
-                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700">
+                                <span className="text-slate-400 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1 group-hover:text-slate-700">
                                     &rsaquo;
                                 </span>
                             </Link>
@@ -363,10 +363,10 @@ export default function Dashboard({
                         {isKetua && (
                             <Link
                                 href={route('arsip.index')}
-                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 transition hover:border-blue-200 hover:bg-blue-50/40"
+                                className="group flex items-center justify-between rounded-xl border border-slate-200/90 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 hover:shadow-md hover:border-slate-300 hover:bg-blue-50/40 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] cursor-pointer"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105">
                                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
                                         </svg>
@@ -375,12 +375,12 @@ export default function Dashboard({
                                         <div className="text-xs font-bold text-slate-900">
                                             Buka Arsip Digital
                                         </div>
-                                        <div className="text-[11px] text-slate-500">
+                                        <div className="text-xs text-slate-600">
                                             Tinjau &amp; unduh arsip organisasi
                                         </div>
                                     </div>
                                 </div>
-                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600">
+                                <span className="text-slate-400 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1 group-hover:text-blue-600">
                                     &rsaquo;
                                 </span>
                             </Link>
@@ -414,7 +414,7 @@ export default function Dashboard({
                     <div className="mt-4 hidden overflow-x-auto md:block">
                         <table className="w-full text-left text-xs">
                             <thead>
-                                <tr className="border-b border-slate-200/80 text-[10px] font-extrabold uppercase tracking-[0.09em] text-slate-500">
+                                <tr className="border-b border-slate-200/80 text-xs font-extrabold uppercase tracking-[0.09em] text-slate-600">
                                     <th className="py-3 pr-4">Perihal &amp; Nomor Surat</th>
                                     <th className="px-3 py-3">Jalur</th>
                                     <th className="px-3 py-3">Status</th>
@@ -444,7 +444,7 @@ export default function Dashboard({
                                                 <div className="font-semibold text-slate-900">
                                                     {item.perihal}
                                                 </div>
-                                                <div className="mt-0.5 text-[11px] font-medium text-blue-600">
+                                                <div className="mt-0.5 text-xs font-medium text-blue-600">
                                                     {item.nomor}
                                                 </div>
                                             </td>
@@ -453,7 +453,7 @@ export default function Dashboard({
                                             </td>
                                             <td className="px-3 py-3.5">
                                                 <span
-                                                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                                                         STATUS_BADGE_STYLES[item.status] ??
                                                         'bg-slate-100 text-slate-600 border-slate-200'
                                                     }`}
@@ -466,7 +466,7 @@ export default function Dashboard({
                                                     className={
                                                         item.is_overdue
                                                             ? 'font-semibold text-rose-600'
-                                                            : 'text-slate-500'
+                                                            : 'text-slate-600'
                                                     }
                                                 >
                                                     {item.waiting_label}
@@ -510,12 +510,12 @@ export default function Dashboard({
                                             <div className="text-xs font-semibold text-slate-900">
                                                 {item.perihal}
                                             </div>
-                                            <div className="mt-0.5 text-[11px] font-medium text-blue-600">
+                                            <div className="mt-0.5 text-xs font-medium text-blue-600">
                                                 {item.nomor}
                                             </div>
                                         </div>
                                         <span
-                                            className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                            className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                                                 STATUS_BADGE_STYLES[item.status] ??
                                                 'bg-slate-100 text-slate-600 border-slate-200'
                                             }`}
@@ -523,7 +523,7 @@ export default function Dashboard({
                                             {item.status}
                                         </span>
                                     </div>
-                                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                                         <span>
                                             {item.lingkup} &bull;{' '}
                                             <span
@@ -588,13 +588,13 @@ export default function Dashboard({
                                             {seq.formatted_last}
                                         </span>
                                         {seq.cancelled_count > 0 && (
-                                            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600">
+                                            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600">
                                                 {seq.cancelled_count} batal
                                             </span>
                                         )}
                                     </div>
                                     <Link
-                                        href={route('laporan.index', { kode: seq.kode, tahun: targetYear })}
+                                        href={route('persuratan.folder', seq.kode)}
                                         className="text-xs font-semibold text-blue-600 hover:text-blue-700"
                                     >
                                         Lihat
@@ -604,7 +604,7 @@ export default function Dashboard({
                         ))}
                     </div>
 
-                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-500">
+                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
                         <svg className="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
@@ -631,7 +631,7 @@ export default function Dashboard({
                                     <p className="font-medium text-slate-600 mb-2">
                                         Periode ini belum memiliki aktivitas tercatat.
                                     </p>
-                                    <p className="text-slate-500 text-xs">
+                                    <p className="text-slate-600 text-xs">
                                         Mulai dengan <span className="font-semibold">Buat Permintaan Pertama</span> atau <span className="font-semibold">Catat Surat Masuk</span> untuk menambah catatan ke sistem.
                                     </p>
                                 </div>
@@ -662,7 +662,7 @@ export default function Dashboard({
                                                     {log.aksi} ({log.objek})
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 text-[11px] text-slate-400">
+                                            <span className="shrink-0 text-xs text-slate-400">
                                                 {log.relative_time}
                                             </span>
                                         </div>

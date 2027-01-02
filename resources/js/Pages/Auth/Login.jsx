@@ -96,21 +96,21 @@ export default function Login({ status, canResetPassword }) {
 
                 <div className="relative flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80">
-                            <HimatekvaLogo className="h-9 w-9" />
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+                            <HimatekvaLogo className="h-11 w-11" />
                         </span>
                         <div className="min-w-0">
                             <div className="text-[17px] font-extrabold tracking-[-0.025em] text-slate-900">
                                 HIMATEKVA
                             </div>
-                            <div className="text-xs font-medium text-slate-500">
+                            <div className="text-xs font-medium text-slate-600">
                                 FKIP Univ. Sulawesi Barat
                             </div>
                         </div>
                     </div>
 
                     {periodLabel && (
-                        <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-2xs tabular-nums">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs tabular-nums">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             Periode {periodLabel}
                         </span>
@@ -121,7 +121,7 @@ export default function Login({ status, canResetPassword }) {
                     <h2 className="max-w-[480px] text-3xl font-extrabold leading-[1.12] tracking-[-0.035em] text-slate-900 sm:text-[40px]">
                         Administrasi persuratan &amp; arsip terpadu
                     </h2>
-                    <p className="mt-4 max-w-[460px] text-[15px] leading-relaxed text-slate-500">
+                    <p className="mt-4 max-w-[460px] text-base leading-relaxed text-slate-600">
                         Satu jalur resmi dari pengajuan hingga arsip digital, dengan
                         penomoran otomatis dan jejak audit pada setiap berkas.
                     </p>
@@ -129,7 +129,7 @@ export default function Login({ status, canResetPassword }) {
                     {/* Bukti fakta sistem */}
                     <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 shadow-2xs sm:grid-cols-3">
                         <div className="bg-white px-4 py-3">
-                            <p className="text-[10px] font-extrabold tracking-[0.1em] text-slate-500">
+                            <p className="text-xs font-extrabold tracking-[0.1em] text-slate-600">
                                 PERIODE AKTIF
                             </p>
                             <p className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 tabular-nums">
@@ -137,15 +137,15 @@ export default function Login({ status, canResetPassword }) {
                             </p>
                         </div>
                         <div className="bg-white px-4 py-3">
-                            <p className="text-[10px] font-extrabold tracking-[0.1em] text-slate-500">
+                            <p className="text-xs font-extrabold tracking-[0.1em] text-slate-600">
                                 KODE AGENDA
                             </p>
                             <p className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 tabular-nums">
-                                5 <span className="text-xs font-semibold text-slate-500">A–E</span>
+                                5 <span className="text-xs font-semibold text-slate-600">A–E</span>
                             </p>
                         </div>
                         <div className="col-span-2 bg-white px-4 py-3 sm:col-span-1">
-                            <p className="text-[10px] font-extrabold tracking-[0.1em] text-slate-500">
+                            <p className="text-xs font-extrabold tracking-[0.1em] text-slate-600">
                                 JEJAK AUDIT
                             </p>
                             <p className="mt-1 inline-flex items-center gap-1.5 text-lg font-extrabold tracking-tight text-emerald-700">
@@ -158,10 +158,10 @@ export default function Login({ status, canResetPassword }) {
                     {/* Buku agenda kategori A–E */}
                     <div className="mt-8 overflow-hidden app-card shadow-[0_20px_44px_-26px_rgba(15,35,87,0.4)]">
                         <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-3">
-                            <span className="text-[11px] font-extrabold tracking-[0.1em] text-slate-700">
+                            <span className="text-xs font-extrabold tracking-[0.1em] text-slate-700">
                                 KATEGORI AGENDA SURAT
                             </span>
-                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                 Nomor tidak dipakai ulang
                             </span>
@@ -185,7 +185,7 @@ export default function Login({ status, canResetPassword }) {
                                     <span className="w-[132px] shrink-0 text-xs font-bold text-slate-900 sm:w-[150px]">
                                         {category.name}
                                     </span>
-                                    <span className="min-w-0 flex-1 truncate text-xs text-slate-500">
+                                    <span className="min-w-0 flex-1 truncate text-xs text-slate-600">
                                         {category.detail}
                                     </span>
                                 </li>
@@ -197,8 +197,8 @@ export default function Login({ status, canResetPassword }) {
                     <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2">
                         {WORKFLOW_STEPS.map((step, index) => (
                             <div key={step} className="flex items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs">
-                                    <span className="text-[10px] font-extrabold text-blue-600 tabular-nums">
+                                <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs">
+                                    <span className="text-xs font-extrabold text-blue-600 tabular-nums">
                                         {index + 1}
                                     </span>
                                     {step}
@@ -221,14 +221,14 @@ export default function Login({ status, canResetPassword }) {
             <main className="order-1 flex w-full flex-col justify-center bg-[#0F2357] px-6 py-10 text-white sm:px-12 sm:py-14 lg:order-2 lg:w-[52%] lg:px-16 xl:px-24">
                 <div className="login-rise mx-auto w-full max-w-[420px]">
                     <div className="mb-10 flex items-center gap-3 lg:hidden">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white p-1">
+                        <span className="flex h-10 w-10 items-center justify-center">
                             <HimatekvaLogo className="h-full w-full" />
                         </span>
                         <div>
                             <div className="text-sm font-extrabold tracking-[-0.02em] text-white">
                                 HIMATEKVA
                             </div>
-                            <div className="text-[11px] font-medium text-slate-300">
+                            <div className="text-xs font-medium text-slate-300">
                                 FKIP Univ. Sulawesi Barat
                             </div>
                         </div>

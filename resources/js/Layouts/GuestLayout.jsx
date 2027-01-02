@@ -18,7 +18,7 @@ export default function GuestLayout({ children }) {
                 href="/"
                 className="login-rise relative mb-6 flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
             >
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white p-1.5">
+                <span className="flex h-11 w-11 items-center justify-center">
                     <HimatekvaLogo className="h-full w-full" />
                 </span>
                 <span className="min-w-0">

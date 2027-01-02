@@ -17,14 +17,14 @@ export default function Welcome({ auth }) {
             <header className="border-b border-slate-200/80 bg-white">
                 <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 sm:px-10">
                     <div className="flex items-center gap-3.5">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white ring-1 ring-slate-200/80">
-                            <HimatekvaLogo className="h-8 w-8" />
+                        <span className="flex h-10 w-10 items-center justify-center">
+                            <HimatekvaLogo className="h-10 w-10" />
                         </span>
                         <div>
-                            <div className="text-[15px] font-extrabold tracking-[-0.025em] text-slate-900">
+                            <div className="text-base font-extrabold tracking-[-0.025em] text-slate-900">
                                 HIMATEKVA
                             </div>
-                            <div className="text-[11px] font-medium text-slate-500">
+                            <div className="text-xs font-medium text-slate-600">
                                 FKIP Univ. Sulawesi Barat
                             </div>
                         </div>
@@ -50,7 +50,7 @@ export default function Welcome({ auth }) {
                         <h1 className="max-w-[560px] text-4xl font-extrabold leading-[1.08] tracking-[-0.04em] text-slate-900 sm:text-[52px]">
                             Administrasi persuratan &amp; arsip terpadu
                         </h1>
-                        <p className="mt-6 max-w-[500px] text-base leading-relaxed text-slate-500">
+                        <p className="mt-6 max-w-[500px] text-base leading-relaxed text-slate-600">
                             Sistem internal pengurus HIMATEKVA untuk mengelola pengajuan,
                             pemeriksaan, penerbitan nomor agenda otomatis, dan pengarsipan
                             digital dalam satu jalur yang diaudit.
@@ -71,10 +71,10 @@ export default function Welcome({ auth }) {
                     <div className="lg:col-span-6">
                         <div className="app-card overflow-hidden">
                             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-5 py-3.5">
-                                <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-700">
+                                <span className="text-xs font-extrabold uppercase tracking-[0.1em] text-slate-700">
                                     Kategori Agenda Surat
                                 </span>
-                                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                     Nomor tidak dipakai ulang
                                 </span>
@@ -94,7 +94,7 @@ export default function Welcome({ auth }) {
                                         <span className="w-[150px] shrink-0 text-xs font-bold text-slate-900">
                                             {category.name}
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate text-xs text-slate-500">
+                                        <span className="min-w-0 flex-1 truncate text-xs text-slate-600">
                                             {category.detail}
                                         </span>
                                     </li>

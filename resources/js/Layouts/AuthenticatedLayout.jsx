@@ -58,7 +58,7 @@ function NavIcon({ name, className = 'h-4 w-4' }) {
 }
 
 export default function AuthenticatedLayout({ header, children }) {
-    const { auth, activePeriod } = usePage().props;
+    const { auth, activePeriod, pendingSuratCount = 0 } = usePage().props;
     const user = auth?.user;
     const assignment = auth?.assignment;
     const periodLabel = activePeriod?.nama
@@ -105,6 +105,7 @@ export default function AuthenticatedLayout({ header, children }) {
             href: route('persuratan.index'),
             active: route().current('persuratan.*'),
             icon: 'persuratan',
+            badge: pendingSuratCount,
         },
         {
             name: 'Arsip Digital',
@@ -125,7 +126,7 @@ export default function AuthenticatedLayout({ header, children }) {
         ...(isAdmin
             ? [
                   {
-                      name: 'Organisasi & Pengaturan',
+                      name: 'Organisasi',
                       href: route('organisasi.index'),
                       active: route().current('organisasi.*'),
                       icon: 'organisasi',
@@ -139,53 +140,116 @@ export default function AuthenticatedLayout({ header, children }) {
             key={item.name}
             href={item.href}
             onClick={() => setSidebarOpen(false)}
-            className={`group flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
+            className={`group relative flex min-h-[44px] items-center gap-3 rounded-lg border-l-[3px] px-3 py-2.5 text-sm leading-6 antialiased transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
                 item.active
-                    ? 'bg-[#EFF6FF] font-semibold text-[#2563EB]'
-                    : 'font-medium text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
+                    ? 'border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#2563EB]'
+                    : 'border-transparent font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
             }`}
         >
-            <NavIcon
-                name={item.icon}
-                className={`h-[18px] w-[18px] shrink-0 ${
-                    item.active
-                        ? 'text-[#2563EB]'
-                        : 'text-slate-500 group-hover:text-slate-800'
-                }`}
-            />
-            <span className="truncate">{item.name}</span>
+            <span className="flex w-6 shrink-0 items-center justify-center text-center">
+                <NavIcon
+                    name={item.icon}
+                    className={`h-[18px] w-[18px] ${
+                        item.active
+                            ? 'text-[#2563EB]'
+                            : 'text-slate-500 group-hover:text-slate-800'
+                    }`}
+                />
+            </span>
+            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+            {item.badge > 0 && (
+                <span className="ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-blue-100 px-2 py-0.5 font-sans text-[11px] font-semibold tabular-nums text-blue-700">
+                    {item.badge}
+                </span>
+            )}
         </Link>
     );
 
     const SidebarContent = () => (
-        <div className="flex h-full flex-col bg-[#F8FAFC] text-slate-900">
+        <div className="relative flex h-full flex-col overflow-hidden bg-[#F8FAFC] text-slate-900">
+            {/* Subtle Document & Archive Stack Watermark */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-0 select-none overflow-hidden opacity-[0.04]"
+            >
+                <svg
+                    viewBox="0 0 240 180"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-auto w-full text-slate-900"
+                >
+                    {/* Back document sheet */}
+                    <rect
+                        x="38"
+                        y="26"
+                        width="116"
+                        height="144"
+                        rx="12"
+                        transform="rotate(-8 38 26)"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                    />
+                    {/* Middle document sheet */}
+                    <rect
+                        x="72"
+                        y="36"
+                        width="120"
+                        height="148"
+                        rx="12"
+                        transform="rotate(5 72 36)"
+                        fill="#F8FAFC"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                    />
+                    {/* Front archive folder & document lines */}
+                    <rect
+                        x="56"
+                        y="64"
+                        width="132"
+                        height="122"
+                        rx="14"
+                        fill="#F8FAFC"
+                        stroke="currentColor"
+                        strokeWidth="4.5"
+                    />
+                    <path
+                        d="M56 90H188"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                    />
+                    <rect x="82" y="108" width="80" height="8" rx="4" fill="currentColor" />
+                    <rect x="82" y="126" width="58" height="8" rx="4" fill="currentColor" />
+                    <rect x="82" y="144" width="68" height="8" rx="4" fill="currentColor" />
+                </svg>
+            </div>
+
             {/* Brand */}
-            <div className="px-5 pt-6 pb-5">
-                <div className="flex items-center gap-3.5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200">
+            <div className="relative z-10 px-5 pb-5 pt-6">
+                <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center">
                         <HimatekvaLogo className="h-full w-full" />
                     </span>
                     <div className="min-w-0">
-                        <div className="truncate text-[15px] font-extrabold tracking-[-0.025em] text-slate-900">
+                        <div className="truncate text-base font-extrabold tracking-[-0.02em] text-slate-900">
                             HIMATEKVA
                         </div>
-                        <div className="truncate text-[11px] font-medium text-slate-500">
-                            FKIP Univ. Sulawesi Barat
+                        <div className="mt-0.5 truncate text-xs font-medium text-slate-600">
+                            FKIP UNSULBAR
                         </div>
+                        {periodLabel && (
+                            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                Periode {periodLabel}
+                            </div>
+                        )}
                     </div>
                 </div>
-                {periodLabel && (
-                    <div className="mt-5 inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 tabular-nums">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                        Periode {periodLabel}
-                    </div>
-                )}
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 space-y-6 overflow-y-auto px-3.5 py-2">
+            <nav aria-label="Navigasi utama" className="relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-2 font-sans leading-6 antialiased">
                 <div>
-                    <div className="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+                    <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
                         Menu Utama
                     </div>
                     <div className="space-y-1">
@@ -193,8 +257,8 @@ export default function AuthenticatedLayout({ header, children }) {
                     </div>
                 </div>
 
-                <div>
-                    <div className="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+                <div className="mt-5 border-t border-slate-200/70 pt-5">
+                    <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
                         Administrasi
                     </div>
                     <div className="space-y-1">
@@ -204,20 +268,20 @@ export default function AuthenticatedLayout({ header, children }) {
             </nav>
 
             {/* Footer User Profile + Logout */}
-            <div className="border-t border-slate-200 p-3.5">
-                <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1.5">
+            <div className="relative z-10 border-t border-slate-200/70 p-3">
+                <div className="flex items-start gap-2">
                     <Link
                         href={route('profile.edit')}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                        className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                     >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold text-slate-700">
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold text-slate-700">
                             {getInitials(user?.name)}
                         </div>
                         <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-slate-900">
+                            <p className="line-clamp-2 text-xs font-bold leading-5 text-slate-900" title={user?.name}>
                                 {user?.name}
                             </p>
-                            <p className="truncate text-[11px] text-slate-500">
+                            <p className="mt-0.5 truncate text-xs text-slate-600">
                                 {roleLabel}
                             </p>
                         </div>
@@ -229,7 +293,7 @@ export default function AuthenticatedLayout({ header, children }) {
                         as="button"
                         title="Keluar"
                         aria-label="Keluar"
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                        className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 lg:h-9 lg:w-9"
                     >
                         <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -249,39 +313,45 @@ export default function AuthenticatedLayout({ header, children }) {
                         className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
                         onClick={() => setSidebarOpen(false)}
                     />
-                    <div className="relative flex w-64 max-w-xs flex-1 flex-col border-r border-slate-200 bg-[#F8FAFC] shadow-2xl">
+                    <aside
+                        id="mobile-sidebar"
+                        aria-label="Sidebar aplikasi"
+                        className="relative flex w-60 max-w-xs flex-1 flex-col border-r border-slate-200 bg-[#F8FAFC] shadow-2xl"
+                    >
                         <SidebarContent />
-                    </div>
+                    </aside>
                 </div>
             )}
 
             {/* Desktop full-height sidebar */}
-            <aside className="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-slate-200">
+            <aside aria-label="Sidebar aplikasi" className="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-slate-200">
                 <SidebarContent />
             </aside>
 
             {/* Main content area */}
-            <div className="flex min-h-screen flex-col lg:pl-64">
+            <div className="flex min-h-screen flex-col lg:pl-60">
                 {/* Mobile header bar */}
                 <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-[#F8FAFC] px-4 text-slate-900 lg:hidden">
                     <button
                         type="button"
                         onClick={() => setSidebarOpen(true)}
-                        className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                         aria-label="Buka menu navigasi"
+                        aria-expanded={sidebarOpen}
+                        aria-controls="mobile-sidebar"
                     >
                         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <span className="text-sm font-extrabold tracking-[-0.02em] text-slate-900">
-                        HIMATEKVA
+                    <span className="text-[13px] font-extrabold tracking-[-0.02em] text-slate-900">
+                        Administrasi HIMATEKVA
                     </span>
-                    <div className="w-9" />
+                    <div className="w-11" />
                 </div>
 
-                <main className="min-w-0 flex-1 px-4 py-4 sm:px-8 sm:py-6 lg:py-7">
-                    <div className="mx-auto min-w-0 max-w-[1360px] space-y-4 sm:space-y-5">
+                <main className="min-w-0 flex-1 p-6 lg:p-8">
+                    <div className="mx-auto min-w-0 max-w-7xl space-y-6">
                         {header && <div>{header}</div>}
                         {children}
                     </div>
