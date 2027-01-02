@@ -24,7 +24,7 @@ class IncomingLetterController extends Controller
             'pengirim' => ['required', 'string', 'max:255'],
             'tanggal_terima' => ['required', 'date'],
             'perihal' => ['required', 'string', 'max:255'],
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
             'file.required' => 'Pindaian atau PDF surat masuk wajib diunggah.',
             'file.mimes' => 'Format berkas harus PDF, JPG, atau PNG.',

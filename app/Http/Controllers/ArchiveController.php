@@ -304,7 +304,12 @@ class ArchiveController extends Controller
             'judul' => ['required', 'string', 'max:255'],
             'nomor_asli' => ['nullable', 'string', 'max:255'],
             'klasifikasi' => ['required', 'in:umum,unit,keuangan,terbatas'],
-            'berkas' => ['required', 'file', 'max:20480'],
+            'berkas' => [
+                'required',
+                'file',
+                'mimes:pdf,doc,docx,xls,xlsx,csv,ppt,pptx,jpg,jpeg,png,webp,zip,rar,txt',
+                'max:5120',
+            ],
         ]);
 
         $period = Period::whereKey($validated['period_id'])->firstOrFail();

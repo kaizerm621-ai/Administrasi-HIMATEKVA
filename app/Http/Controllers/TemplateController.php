@@ -18,7 +18,7 @@ class TemplateController extends Controller
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'nama' => ['nullable', 'string', 'max:255'],
-            'file' => ['required', 'file', 'mimes:docx', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:docx', 'max:5120'],
         ], [
             'file.required' => 'Berkas templat .DOCX wajib dipilih.',
             'file.mimes' => 'Templat harus berformat .DOCX.',
